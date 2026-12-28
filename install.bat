@@ -8,10 +8,10 @@ if "%APP_DIR:~-1%"=="\" set "APP_DIR=%APP_DIR:~0,-1%"
 if not exist ".venv\Scripts\python.exe" (
     echo [1/4] Membuat virtual environment .venv...
     where py >nul 2>nul
-    if %errorlevel%==0 (
-        py -3 -m venv .venv
-    ) else (
+    if errorlevel 1 (
         python -m venv .venv
+    ) else (
+        py -3 -m venv .venv
     )
     if errorlevel 1 (
         echo [ERROR] Gagal membuat .venv. Pastikan Python 3.10+ terinstal.
@@ -58,7 +58,7 @@ powershell -NoProfile -Command "$d='%BIN_DIR%'; $p=[Environment]::GetEnvironment
 echo.
 echo [SELESAI] Buka terminal baru lalu jalankan:
 echo   xiaodesk start   (buka GUI saat pertama kali, terminal setelah MCP tersimpan)
-echo   xiaodesk web     (buka dashboard lokal: File Buatan, Riwayat, & Log)
+echo   xiaodesk web     (buka dashboard lokal: File Buatan, Riwayat, ^& Log)
 echo   xiaodesk open    (buka folder Documents\XiaoDesk)
 pause
 endlocal

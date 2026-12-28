@@ -18,9 +18,10 @@ if "%~1"=="" (
 ) else (
     "%PYTHON_BIN%" main.py %*
 )
-if errorlevel 1 (
+set "EXIT_CODE=%errorlevel%"
+if not "%EXIT_CODE%"=="0" (
     echo.
-    echo [XiaoDesk] Berhenti dengan kode error %errorlevel%.
+    echo [XiaoDesk] Berhenti dengan kode error %EXIT_CODE%.
     pause
 )
 endlocal
