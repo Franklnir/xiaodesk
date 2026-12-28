@@ -1,0 +1,10 @@
+# Dependensi inti (tanpa audio/GUI/avatar/ONNX/FFmpeg!)
+websockets>=11.0.3
+psutil>=5.9.0
+pyperclip>=1.8.0
+pynput>=1.7.6
+
+# Khusus Windows (UI Automation, manajemen jendela, volume speaker)
+comtypes>=1.4.0; sys_platform == 'win32'
+pycaw>=20230407; sys_platform == 'win32'
+pywin32>=306; sys_platform == 'win32'

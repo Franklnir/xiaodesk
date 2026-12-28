@@ -1,0 +1,27 @@
+{
+  "mcp_endpoint": "",
+  "auto_connect": true,
+  "server_name": "xiaodesk",
+  "server_version": "1.0.0",
+  "home_dir": "",
+  "output_dir": "",
+  "vault_path": "",
+  "log_dir": "",
+  "enabled_namespaces": [
+    "desktop",
+    "app",
+    "volume",
+    "dev",
+    "agent",
+    "skills",
+    "memory",
+    "ego",
+    "cli_anything"
+  ],
+  "disabled_tools": [],
+  "max_tools_list_bytes": 0,
+  "reconnect_initial_seconds": 1.0,
+  "reconnect_max_seconds": 30.0,
+  "allow_session_guard_hint": true,
+  "log_level": "INFO"
+}
