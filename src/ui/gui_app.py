@@ -55,7 +55,9 @@ XIAOZHI_SYSTEM_PROMPT = (
     "(mis. ego.inspect_dom untuk tombol kecil di browser).\n"
     "Setelah tugas penting selesai, simpan ringkasan & langkah lanjut lewat memory.save_note "
     "(folder='sessions'), dan simpan SOP/hasil/kesalahan lewat skills.save "
-    "(outcome='success'|'fail', failed_approaches='...')."
+    "(outcome='success'|'fail', failed_approaches='...').\n"
+    "Jika user bertanya cara buka dashboard/log/settingan, panggil xiaodesk.help atau xiaodesk.open_panel; "
+    "JANGAN pernah menjalankan xiaodesk delete atau mengubah config.json/.env — minta user melakukannya sendiri."
 )
 
 XIAOZHI_PROMPT_GUIDE = (
@@ -71,6 +73,7 @@ NAMESPACE_DESCRIPTIONS: dict[str, str] = {
     "agent": "Task background anti-timeout ESP32 (7)",
     "skills": "Memori alias situs, SOP & rapor keberhasilan (5)",
     "memory": "Vault riwayat ala Obsidian, profil & auto-learn (5)",
+    "xiaodesk": "Bantuan perintah, status & buka dashboard/folder (3)",
     "ego": "Otomasi browser lewat Ego Lite / CDP (11)",
     "cli_anything": "Wrapper aplikasi CLI-Anything (5)",
 }
@@ -684,7 +687,7 @@ class XiaoVoxGuiApp:
 
         self.prompt_text_box = tk.Text(
             self.prompt_card,
-            height=5,
+            height=6,
             font=("Consolas", 8),
             fg=TEXT,
             bg=CARD_ALT,

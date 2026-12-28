@@ -28,6 +28,7 @@ ALL_NAMESPACES = (
     "agent",
     "skills",
     "memory",
+    "xiaodesk",
     "ego",
     "cli_anything",
 )
@@ -39,6 +40,7 @@ DEFAULT_NAMESPACES = (
     "agent",
     "skills",
     "memory",
+    "xiaodesk",
 )
 
 _MAX_SAFE_INT = (1 << 53) - 1
@@ -71,6 +73,7 @@ class McpServer:
         self._agent_orchestrator: Any = None
         self._memory_vault: Any = None
         self._skill_memory: Any = None
+        self._dashboard_handle: Any = None
         self._log_dir: Path | None = None
         self._session_direct_tool_calls = 0
 
@@ -182,6 +185,16 @@ class McpServer:
                 output_dir=resolve_output_dir(self.config),
                 skill_memory=skill_memory,
                 agent_orchestrator=self._agent_orchestrator,
+            )
+
+        if "xiaodesk" in enabled:
+            from src.mcp.tools.xiaodesk import register_xiaodesk_tools
+
+            self._dashboard_handle = register_xiaodesk_tools(
+                staged.append,
+                config=self.config,
+                server=self,
+                dashboard_handle=self._dashboard_handle,
             )
 
         disabled = self._disabled_tools()

@@ -29,6 +29,27 @@ _DANGEROUS_CMD_PATTERNS = (
     re.compile(r"(?:rm\s+-rf\s+/|del\s+/[sqf]+\s+[a-z]:\\(?:\*|$)|rmdir\s+/[sq]+\s+[a-z]:\\)", re.I),
 )
 
+_MCP_DELETE_CMD_PATTERNS = (
+    re.compile(
+        r"\bxiaodesk(?:\.cmd|\.bat|\.exe)?\s+(?:delete|delete-mcp|clear-mcp|remove-mcp|hapus-mcp|reset-mcp)\b",
+        re.I,
+    ),
+    re.compile(
+        r"\bmain\.py[\"' ]*\s+(?:delete|delete-mcp|clear-mcp|remove-mcp|hapus-mcp|reset-mcp)\b",
+        re.I,
+    ),
+)
+
+_MCP_DELETE_BLOCKED_MSG = (
+    "Diblokir demi keamanan: menghapus MCP Endpoint (xiaodesk delete) dilarang dilakukan otomatis oleh AI. "
+    "Minta pengguna melakukannya sendiri secara sadar di terminal ('xiaodesk delete') atau tombol 'Hapus MCP' di GUI."
+)
+
+_CONFIG_PROTECT_BLOCKED_MSG = (
+    "Diblokir demi keamanan: file konfigurasi XiaoDesk (config.json / .env) hanya boleh diakses langsung oleh pengguna "
+    "melalui GUI atau terminal."
+)
+
 
 def default_workspace_dir() -> Path:
     from src.utils.user_hub import resolve_output_dir
@@ -74,10 +95,25 @@ def _resolve_target_path(raw_path: str, *, workspace: Path, create_workspace: bo
     return resolved
 
 
+def _is_protected_xiaodesk_config(resolved: Path) -> bool:
+    from src.utils.resource_finder import get_project_root
+
+    root = get_project_root().resolve()
+    protected = (
+        (root / "config.json").resolve(),
+        (root / ".env").resolve(),
+    )
+    cand_low = str(resolved).lower()
+    return any(cand_low == str(p).lower() for p in protected)
+
+
 def _validate_command(command: str) -> str:
     cmd = (command or "").strip()
     if not cmd:
         raise ValueError("Perintah tidak boleh kosong.")
+    for pattern in _MCP_DELETE_CMD_PATTERNS:
+        if pattern.search(cmd):
+            raise ValueError(_MCP_DELETE_BLOCKED_MSG)
     for pattern in _DANGEROUS_CMD_PATTERNS:
         if pattern.search(cmd):
             raise ValueError("Perintah diblokir demi keamanan sistem.")
@@ -158,6 +194,8 @@ class DevWorkspaceService:
         if not raw:
             raise ValueError("Path file tidak boleh kosong.")
         target = _resolve_target_path(raw, workspace=self.get_workspace())
+        if _is_protected_xiaodesk_config(target):
+            raise ValueError(_CONFIG_PROTECT_BLOCKED_MSG)
         if not target.is_file():
             raise ValueError(f"File tidak ditemukan: {target}")
 
@@ -193,6 +231,8 @@ class DevWorkspaceService:
 
         ws = self.get_workspace()
         target = _resolve_target_path(raw, workspace=ws, create_workspace=True)
+        if _is_protected_xiaodesk_config(target):
+            raise ValueError(_CONFIG_PROTECT_BLOCKED_MSG)
         if target.exists() and not overwrite:
             raise ValueError(f"File sudah ada dan overwrite=false: {target}")
 
@@ -222,6 +262,8 @@ class DevWorkspaceService:
         if not old_text:
             raise ValueError("old_text tidak boleh kosong.")
         target = _resolve_target_path(raw, workspace=self.get_workspace())
+        if _is_protected_xiaodesk_config(target):
+            raise ValueError(_CONFIG_PROTECT_BLOCKED_MSG)
         if not target.is_file():
             raise ValueError(f"File tidak ditemukan: {target}")
 

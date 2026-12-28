@@ -31,6 +31,7 @@ flowchart LR
     Server --> T5["agent.* (7)"]
     Server --> T6["skills.* (5)"]
     Server --> T9["memory.* (5) -> data/vault/"]
+    Server --> T10["xiaodesk.* (3) -> help/status/open"]
     Server -.->|"Opsional"| T7["ego.* (11)"]
     Server -.->|"Opsional"| T8["cli_anything.* (5)"]
     Server --> Log["logs/tool_calls.jsonl"]

@@ -20,6 +20,7 @@
   - `Output/` (`PDF/`, `Excel/`, `Audit/`, `Docs/`, `Lainnya/`) — file buatan Xiaozhi otomatis terindeks & mudah ditemukan.
   - `Riwayat/` — vault Markdown kompatibel **Obsidian** (`_INDEX.md`, `daily/`, `sessions/`, `browser/`, `files/`, `profile/HABITS.md`, `lessons/AUTO_LESSONS.md`, `notes/`).
   - `Log/` — `tool_calls.jsonl` (token & password otomatis disamarkan menjadi `***`).
+- **Info & Navigasi Mandiri (`xiaodesk.*`)**: `xiaodesk.help`, `xiaodesk.status`, dan `xiaodesk.open_panel` agar Xiaozhi tahu semua perintah XiaoDesk serta bisa langsung membukakan Dashboard Web / folder `Output` / `Riwayat` / `Log` / GUI. **Tidak ada tool hapus MCP** — dan `xiaodesk delete` serta `config.json`/`.env` XiaoDesk dilindungi dari AI.
 - **Dashboard Web Lokal (`xiaodesk web`)**: 0 dependensi tambahan (`http.server`, hanya `127.0.0.1`), 4 tab: **File Buatan**, **Riwayat & Catatan**, **Log Aktivitas (+ Salin Log)**, dan **Kebiasaan & Pelajaran**.
 - **GUI Pintar (`tkinter`)**: animasi loading spinner, **ceklis hijau hanya jika koneksi WebSocket benar-benar terverifikasi**, silang merah + sorot merah jika gagal, tombol **Hapus MCP**, **Dashboard**, **Buka Folder**, **Salin Log**, dan **Pengaturan Tool**.
 
@@ -79,6 +80,7 @@ Di awal tugas atau saat diminta melanjutkan pekerjaan, panggil memory.get_recent
 Sebelum membuka situs atau aplikasi yang disebut user, cek skills.find jika ragu.
 Jika suatu cara gagal, jangan ulangi pola yang sama; gunakan alternatif (mis. ego.inspect_dom untuk tombol kecil di browser).
 Setelah tugas penting selesai, simpan ringkasan & langkah lanjut lewat memory.save_note (folder='sessions'), dan simpan SOP/hasil/kesalahan lewat skills.save (outcome='success'|'fail', failed_approaches='...').
+Jika user bertanya cara buka dashboard/log/settingan, panggil xiaodesk.help atau xiaodesk.open_panel; JANGAN pernah menjalankan xiaodesk delete atau mengubah config.json/.env — minta user melakukannya sendiri.
 ```
 
 ---
