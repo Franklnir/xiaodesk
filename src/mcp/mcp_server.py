@@ -162,7 +162,11 @@ class McpServer:
             if is_browser_agent_supported():
                 from src.mcp.tools.ego import register_ego_tools
 
-                register_ego_tools(staged.append, memory_service=skill_memory)
+                register_ego_tools(
+                    staged.append,
+                    memory_service=skill_memory,
+                    output_dir=resolve_output_dir(self.config),
+                )
             else:
                 logger.warning("Skipping ego.*: %s", get_ego_unsupported_reason())
 

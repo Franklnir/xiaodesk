@@ -34,22 +34,16 @@ def register_app_tools(add_tool: Callable[[McpTool], None]) -> None:
         McpTool(
             "self.application.launch",
             (
-                "Launch desktop applications and software programs by name. This tool opens applications installed "
-                "on the user's computer on Windows and macOS. It automatically detects the "
-                "operating system and uses appropriate launch methods.\n"
-                "Use this tool when the user wants to:\n"
-                "1. Open specific software applications (e.g., 'QQ', 'QQ音乐', 'WeChat', '微信')\n"
-                "2. Launch system utilities (e.g., 'Calculator', '计算器', 'Notepad', '记事本')\n"
-                "3. Start browsers (e.g., 'Chrome', 'Firefox', 'Safari')\n"
-                "4. Open media players (e.g., 'VLC', 'Windows Media Player')\n"
-                "5. Launch development tools (e.g., 'VS Code', 'PyCharm')\n"
-                "6. Start games or other installed programs\n\n"
+                "Launch desktop applications and software programs by name on Windows and macOS, "
+                "and automatically wait for + bring the window to the foreground.\n"
+                "BROWSER POLICY (Ego Lite only):\n"
+                "- Generic requests like 'browser', 'peramban', 'web browser', '浏览器', or 'Ego Lite' "
+                "always launch Ego Lite (or return the download link if Ego Lite is not installed).\n"
+                "- Other browsers (Chrome, Edge, Firefox, Safari, Brave, Opera, etc.) are intentionally blocked. "
+                "For web tasks, prefer ego.open directly.\n\n"
                 "Examples of valid app names:\n"
-                "- Chinese: 'QQ音乐', '微信', '计算器', '记事本', '浏览器'\n"
-                "- English: 'QQ', 'WeChat', 'Calculator', 'Notepad', 'Chrome'\n"
-                "- Mixed: 'QQ Music', 'Microsoft Word', 'Adobe Photoshop'\n\n"
-                "The system will try multiple launch strategies including direct execution, system commands, "
-                "and path searching to find and start the application."
+                "- 'Ego Lite', 'browser', 'Terminal', 'Windows Terminal', 'PowerShell', 'VS Code', "
+                "'Notepad', 'Calculator', 'Microsoft Word', 'Excel', 'PowerPoint'."
             ),
             PropertyList([Property("app_name", PropertyType.STRING)]),
             launch_application,

@@ -59,9 +59,9 @@ class TestMcpServerAndBridges(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(counts["skills"], 5)
         self.assertEqual(counts["memory"], 5)
         self.assertEqual(counts["xiaodesk"], 3)
-        self.assertEqual(counts["ego"], 11)
+        self.assertEqual(counts["ego"], 14)
         self.assertEqual(counts["cli_anything"], 5)
-        self.assertEqual(len(srv.tools), 65)
+        self.assertEqual(len(srv.tools), 68)
 
     def test_minimal_profile_and_disabled_tools(self) -> None:
         srv = self._make_server(
@@ -375,7 +375,7 @@ class TestMcpServerAndBridges(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(lines), 3)
         self.assertEqual(lines[0]["result"]["serverInfo"]["name"], "xiaodesk")
         self.assertEqual(lines[1]["result"], {})
-        self.assertEqual(len(lines[2]["result"]["tools"]), 65)
+        self.assertEqual(len(lines[2]["result"]["tools"]), 68)
 
 
 if __name__ == "__main__":

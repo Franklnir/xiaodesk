@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 from src.logging import get_logger
@@ -22,12 +23,13 @@ def register_ego_tools(
     add_tool: Callable[[McpTool], None],
     service: EgoBrowserService | None = None,
     memory_service=None,
+    output_dir: Path | None = None,
 ) -> EgoBrowserService:
     """Register ego.* Ego Lite browser automation MCP tools."""
     svc = (
         service
         if service is not None
-        else EgoBrowserService(memory_service=memory_service)
+        else EgoBrowserService(memory_service=memory_service, output_dir=output_dir)
     )
 
     async def _find(args: dict[str, Any]) -> str:
@@ -49,6 +51,8 @@ def register_ego_tools(
                     space=str(args.get("space") or "xiaovox"),
                     page_label=str(args.get("page_label") or "p1"),
                     new_tab=bool(args.get("new_tab", False)),
+                    reuse_existing=bool(args.get("reuse_existing", True)),
+                    bring_to_front=bool(args.get("bring_to_front", True)),
                     snapshot_scope=str(args.get("snapshot_scope") or "only_within_viewport"),
                 )
             )
@@ -136,6 +140,43 @@ def register_ego_tools(
         except Exception as exc:
             return _dump({"status": "error", "message": str(exc)})
 
+    async def _focus_space(args: dict[str, Any]) -> str:
+        try:
+            return _dump(
+                await svc.focus_space(
+                    str(args.get("space") or ""),
+                    page_label=str(args.get("page_label") or ""),
+                    snapshot=bool(args.get("snapshot", True)),
+                    bring_to_front=bool(args.get("bring_to_front", True)),
+                )
+            )
+        except Exception as exc:
+            return _dump({"status": "error", "message": str(exc)})
+
+    async def _close_space(args: dict[str, Any]) -> str:
+        try:
+            return _dump(
+                await svc.close_space(
+                    str(args.get("space") or ""),
+                    confirm_close_user_tabs=bool(args.get("confirm_close_user_tabs", False)),
+                )
+            )
+        except Exception as exc:
+            return _dump({"status": "error", "message": str(exc)})
+
+    async def _screenshot(args: dict[str, Any]) -> str:
+        try:
+            return _dump(
+                await svc.screenshot(
+                    space=str(args.get("space") or "xiaovox"),
+                    page_label=str(args.get("page_label") or "p1"),
+                    filename=str(args.get("filename") or ""),
+                    full_page=bool(args.get("full_page", False)),
+                )
+            )
+        except Exception as exc:
+            return _dump({"status": "error", "message": str(exc)})
+
     async def _run_script(args: dict[str, Any]) -> str:
         try:
             return _dump(
@@ -186,13 +227,15 @@ def register_ego_tools(
         ),
         McpTool(
             "ego.open",
-            "Start here for web tasks (no need to call ego.spaces/ego.snapshot first): opens URL or nickname (auto-resolves 'Simbar'->SIMBA) in Ego Lite, records visit, and returns compact @ref snapshot.",
+            "Start here for web tasks (Ego Lite only): opens URL or nickname (auto-resolves 'Simbar'->SIMBA), FIRST checks if a matching tab is already open across spaces and focuses it without reloading (reuse_existing=true), brings the space & Ego Lite window to foreground (bring_to_front=true), records visit, and returns compact @ref snapshot. Never bypass CAPTCHA/OTP/payment — hand off to user.",
             PropertyList(
                 [
                     Property("url", PropertyType.STRING),
                     Property("space", PropertyType.STRING, default_value="xiaovox"),
                     Property("page_label", PropertyType.STRING, default_value="p1"),
                     Property("new_tab", PropertyType.BOOLEAN, default_value=False),
+                    Property("reuse_existing", PropertyType.BOOLEAN, default_value=True),
+                    Property("bring_to_front", PropertyType.BOOLEAN, default_value=True),
                     Property("snapshot_scope", PropertyType.STRING, default_value="only_within_viewport"),
                 ]
             ),
@@ -290,9 +333,46 @@ def register_ego_tools(
         ),
         McpTool(
             "ego.spaces",
-            "List open Ego Lite TaskSpaces, user/agent tabs, and importable Chrome/Edge/Brave profiles.",
+            "List open Ego Lite TaskSpaces with 1-based index (#1, #2...), numeric id, name, tab titles, and importable Chrome/Edge/Brave profiles.",
             PropertyList(),
             _spaces,
+        ),
+        McpTool(
+            "ego.focus_space",
+            "Select and bring an Ego Lite TaskSpace (by name, numeric id, or '#1' 1-based index from ego.spaces) and its active tab to the front of the screen.",
+            PropertyList(
+                [
+                    Property("space", PropertyType.STRING),
+                    Property("page_label", PropertyType.STRING, default_value=""),
+                    Property("snapshot", PropertyType.BOOLEAN, default_value=True),
+                    Property("bring_to_front", PropertyType.BOOLEAN, default_value=True),
+                ]
+            ),
+            _focus_space,
+        ),
+        McpTool(
+            "ego.close_space",
+            "Close an Ego Lite TaskSpace (by name, numeric id, or '#1' 1-based index). Human-in-the-loop safety: if it is a user space or holds user tabs, returns confirmation_required unless confirm_close_user_tabs=true after explicit user approval.",
+            PropertyList(
+                [
+                    Property("space", PropertyType.STRING),
+                    Property("confirm_close_user_tabs", PropertyType.BOOLEAN, default_value=False),
+                ]
+            ),
+            _close_space,
+        ),
+        McpTool(
+            "ego.screenshot",
+            "Capture a PNG screenshot of an Ego Lite page into Documents/XiaoDesk/Output/Screenshots/ (useful as proof/evidence before sending to WhatsApp or asking user confirmation).",
+            PropertyList(
+                [
+                    Property("space", PropertyType.STRING, default_value="xiaovox"),
+                    Property("page_label", PropertyType.STRING, default_value="p1"),
+                    Property("filename", PropertyType.STRING, default_value=""),
+                    Property("full_page", PropertyType.BOOLEAN, default_value=False),
+                ]
+            ),
+            _screenshot,
         ),
         McpTool(
             "ego.import_profile",

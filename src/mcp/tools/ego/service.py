@@ -4,13 +4,16 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 from src.logging import get_logger
 
@@ -642,20 +645,41 @@ def _build_action_js(
         waits += f"\nawait page.waitForURL({json.dumps(wait_url.strip())}, {{ timeout: 10000 }});"
     return snippet + waits
 
-_ENSURE_SPACE_JS = """
+_ENSURE_SPACE_JS = r"""
+function _resolveSpaceEntry(spaces, spaceTarget) {
+  const raw = String(spaceTarget ?? "").trim();
+  if (!raw) return null;
+  let found = spaces.find((s) => s.name && s.name === raw);
+  if (found) return found;
+  found = spaces.find((s) => String(s.id) === raw);
+  if (found) return found;
+  const idxMatch = raw.match(/^(?:#|index:|space\s+)(\d+)$/i);
+  if (idxMatch) {
+    const idx = Number(idxMatch[1]) - 1;
+    if (idx >= 0 && idx < spaces.length) return spaces[idx];
+  }
+  return null;
+}
+function _spaceRef(entry) {
+  return entry.name ? entry.name : entry.id;
+}
+async function _activateEntry(entry) {
+  const ref = _spaceRef(entry);
+  if (entry.ownership === "user") {
+    return await claimTaskSpace(ref);
+  }
+  if (entry.ownership === "agentDelegatedToUser") {
+    return await takeOverTaskSpace(ref);
+  }
+  return await useTaskSpace(ref);
+}
 async function _ensureSpace(spaceName) {
   const spaces = await listTaskSpaces();
-  const entry = spaces.find((s) => s.name === spaceName) || spaces.find((s) => String(s.id) === String(spaceName));
+  const entry = _resolveSpaceEntry(spaces, spaceName);
   if (!entry) {
     return await createTaskSpace(spaceName);
   }
-  if (entry.ownership === "user") {
-    return await claimTaskSpace(entry.name || entry.id);
-  }
-  if (entry.ownership === "agentDelegatedToUser") {
-    return await takeOverTaskSpace(entry.name || entry.id);
-  }
-  return await useTaskSpace(entry.name || entry.id);
+  return await _activateEntry(entry);
 }
 async function _pickPage(task, label) {
   const pages = await task.pages();
@@ -663,6 +687,53 @@ async function _pickPage(task, label) {
   if (target) return target;
   if (pages.length > 0 && (!label || label === "p1")) return pages[0];
   return task.page(label || "p1");
+}
+async function _focusTarget(task, page) {
+  try {
+    if (page && page.targetId && typeof task.cdp === "function") {
+      await task.cdp("Target.activateTarget", { targetId: page.targetId });
+    }
+  } catch (_) {}
+  try {
+    if (page && typeof page.cdp === "function") {
+      await page.cdp("Page.bringToFront");
+    }
+  } catch (_) {}
+}
+function _normHostPort(urlStr) {
+  try {
+    const u = new URL(urlStr);
+    const h = (u.hostname || "").toLowerCase().replace(/^www\./, "");
+    if (!h) return "";
+    if (h === "localhost" || h === "127.0.0.1") return h + ":" + (u.port || "");
+    return h;
+  } catch (_) {
+    return "";
+  }
+}
+function _urlMatchScore(tabUrl, targetUrl) {
+  try {
+    if (!tabUrl || !/^https?:\/\//i.test(tabUrl)) return 0;
+    const t = new URL(targetUrl);
+    const c = new URL(tabUrl);
+    const th = _normHostPort(targetUrl);
+    const ch = _normHostPort(tabUrl);
+    if (!th || !ch || th !== ch) return 0;
+    const tFull = (t.origin + t.pathname).replace(/\/+$/, "");
+    const cFull = (c.origin + c.pathname).replace(/\/+$/, "");
+    if (cFull === tFull && (c.search === t.search || !t.search)) return 3;
+    const tPath = (t.pathname || "/").replace(/\/+$/, "") || "/";
+    const cPath = (c.pathname || "/").replace(/\/+$/, "") || "/";
+    if (tPath !== "/" && cPath.startsWith(tPath)) return 2;
+    return 1;
+  } catch (_) {
+    return 0;
+  }
+}
+function _titleHintMatches(titles, hintWords) {
+  if (!Array.isArray(titles) || !hintWords.length) return false;
+  const hay = titles.join(" ").toLowerCase();
+  return hintWords.some((w) => w && hay.includes(w));
 }
 """
 
@@ -726,13 +797,67 @@ def _parse_ego_output(combined: str) -> tuple[Any | None, str, str]:
     return payload, space_status, "\n".join(kept_lines).strip()
 
 
-class EgoBrowserService:
-    """Manage TaskSpaces, Page navigation/actions, snapshots, and JS scripts in Ego Lite."""
+def _bring_ego_window_to_front() -> bool:
+    """Best-effort OS window activation so the Ego Lite space is visible on screen."""
+    try:
+        if sys.platform == "win32":
+            from src.mcp.tools.desktop.service import focus_process_window_win32
 
-    def __init__(self, *, binary_path: str | None = None, memory_service=None) -> None:
+            win = focus_process_window_win32(["ego.exe", "ego lite"], timeout_seconds=1.5)
+            return bool(win and win.get("is_foreground"))
+        if sys.platform == "darwin":
+            from src.utils.platform_support import find_ego_gui_binary
+
+            ego_gui = find_ego_gui_binary()
+            if ego_gui:
+                res = subprocess.run(
+                    ["open", "-a", ego_gui],
+                    capture_output=True,
+                    timeout=5,
+                )
+                return res.returncode == 0
+    except Exception as exc:
+        logger.debug("Bring Ego window to front skipped: %s", exc)
+    return False
+
+
+def _build_reuse_hint_words(target_url: str, original_query: str = "", matched_title: str = "") -> list[str]:
+    words: list[str] = []
+    parsed = urlparse(target_url)
+    host = (parsed.hostname or "").lower().removeprefix("www.")
+    if host and host not in ("localhost", "127.0.0.1"):
+        stem = host.split(".")[0]
+        if len(stem) >= 3:
+            words.append(stem)
+        words.append(host)
+    for raw in (original_query, matched_title):
+        for tok in re.findall(r"[a-z0-9]+", (raw or "").lower()):
+            if len(tok) >= 3 and tok not in words:
+                words.append(tok)
+    return words[:8]
+
+
+class EgoBrowserService:
+    """Manage TaskSpaces, Page navigation/actions, snapshots, screenshots, and JS scripts in Ego Lite."""
+
+    def __init__(
+        self,
+        *,
+        binary_path: str | None = None,
+        memory_service=None,
+        output_dir: Path | None = None,
+    ) -> None:
         self._binary_override = binary_path
         self._cached_guide: str | None = None
         self._memory_service = memory_service
+        self._output_dir = Path(output_dir) if output_dir is not None else None
+
+    def _resolve_output_dir(self) -> Path:
+        if self._output_dir is not None:
+            return self._output_dir
+        from src.utils.user_hub import resolve_output_dir
+
+        return resolve_output_dir()
 
     def _get_memory(self):
         if self._memory_service is None:
@@ -824,8 +949,12 @@ class EgoBrowserService:
 
     async def list_spaces(self) -> dict[str, Any]:
         script = (
-            "const spaces = await listTaskSpaces();\n"
-            f"console.log({json.dumps(_MARKER)} + JSON.stringify({{ status: 'success', spaces }}));\n"
+            "const rawSpaces = await listTaskSpaces();\n"
+            "const spaces = rawSpaces.map((s, idx) => Object.assign({}, s, {\n"
+            "  index: idx + 1,\n"
+            "  display_label: `#${idx + 1} (id=${s.id}): ${s.name || '(tanpa nama)'}`,\n"
+            "}));\n"
+            f"console.log({json.dumps(_MARKER)} + JSON.stringify({{ status: 'success', count: spaces.length, spaces, hint: 'Gunakan ego.focus_space(space=id/name/#index) untuk menampilkan space di layar, atau ego.close_space(space=id/name/#index) untuk menutup space.' }}));\n"
         )
         res = await self._run_mjs(script, timeout=20)
         exe = self._binary()
@@ -834,6 +963,170 @@ class EgoBrowserService:
         )
         if rc == 0:
             res["importable_profiles"] = (out or err).strip()[:2000]
+        return res
+
+    async def focus_space(
+        self,
+        space: str,
+        *,
+        page_label: str = "",
+        snapshot: bool = True,
+        bring_to_front: bool = True,
+    ) -> dict[str, Any]:
+        sp = (space or "").strip()
+        if not sp:
+            raise ValueError("Parameter 'space' (id, nama, atau #nomor) wajib diisi.")
+        lbl = (page_label or "").strip()
+        script = (
+            f"{_ENSURE_SPACE_JS}\n"
+            "const spaces = await listTaskSpaces();\n"
+            f"const entry = _resolveSpaceEntry(spaces, {json.dumps(sp)});\n"
+            "if (!entry) {\n"
+            f"  console.log({json.dumps(_MARKER)} + JSON.stringify({{ status: 'error', message: 'Space tidak ditemukan. Panggil ego.spaces untuk melihat daftar id/nama/#nomor.' }}));\n"
+            "} else {\n"
+            "  const wasUser = entry.ownership === 'user';\n"
+            "  const task = await _activateEntry(entry);\n"
+            "  const tabs = await task.tabs();\n"
+            "  const pages = await task.pages();\n"
+            f"  const reqLabel = {json.dumps(lbl)};\n"
+            "  let page = reqLabel ? pages.find((p) => p.label === reqLabel) : null;\n"
+            "  if (!page) {\n"
+            "    const activeTab = tabs.find((t) => t.active && t.label);\n"
+            "    if (activeTab) page = pages.find((p) => p.label === activeTab.label);\n"
+            "  }\n"
+            "  if (!page && pages.length > 0) page = pages[0];\n"
+            "  if (page) await _focusTarget(task, page);\n"
+            f"  const snap = (page && {json.dumps(bool(snapshot))}) ? await page.snapshot({{ scope: 'only_within_viewport' }}) : '';\n"
+            "  const out = {\n"
+            "    status: 'success',\n"
+            "    space_id: entry.id,\n"
+            "    space: entry.name || String(entry.id),\n"
+            "    ownership: entry.ownership,\n"
+            "    page_label: page ? page.label : '',\n"
+            "    url: page ? await page.url() : '',\n"
+            "    title: page ? await page.title() : '',\n"
+            "    tab_count: tabs.length,\n"
+            "    tabs: tabs.map((t) => ({ label: t.label || '', title: t.title || '', url: t.url || '', active: !!t.active, openedBy: t.openedBy || '' })),\n"
+            "    snapshot: snap,\n"
+            "  };\n"
+            "  if (wasUser) {\n"
+            "    try { await task.handOff(); } catch (_) {}\n"
+            "  }\n"
+            f"  console.log({json.dumps(_MARKER)} + JSON.stringify(out));\n"
+            "}\n"
+        )
+        res = await self._run_mjs(script, timeout=30)
+        if res.get("status") == "success":
+            if bring_to_front:
+                res["window_focused"] = await asyncio.to_thread(_bring_ego_window_to_front)
+            _apply_snapshot_paging(res, max_chars=_COMPACT_SNAPSHOT_CHARS)
+        return res
+
+    async def close_space(
+        self,
+        space: str,
+        *,
+        confirm_close_user_tabs: bool = False,
+    ) -> dict[str, Any]:
+        sp = (space or "").strip()
+        if not sp:
+            raise ValueError("Parameter 'space' (id, nama, atau #nomor) wajib diisi.")
+        script = (
+            f"{_ENSURE_SPACE_JS}\n"
+            "const spaces = await listTaskSpaces();\n"
+            f"const entry = _resolveSpaceEntry(spaces, {json.dumps(sp)});\n"
+            "if (!entry) {\n"
+            f"  console.log({json.dumps(_MARKER)} + JSON.stringify({{ status: 'info', message: 'Space tidak ditemukan atau sudah tertutup.' }}));\n"
+            f"}} else if (!{json.dumps(bool(confirm_close_user_tabs))} && (entry.ownership === 'user' || entry.createdBy === 'user')) {{\n"
+            f"  console.log({json.dumps(_MARKER)} + JSON.stringify({{\n"
+            "    status: 'confirmation_required',\n"
+            "    space_id: entry.id,\n"
+            "    space: entry.name || String(entry.id),\n"
+            "    created_by: entry.createdBy || '',\n"
+            "    recent_tab_titles: entry.recentTabTitles || [],\n"
+            "    message: 'Space ini milik pengguna atau berisi tab pengguna. Demi keamanan (human-in-the-loop), minta konfirmasi pengguna dulu lalu panggil ego.close_space ulang dengan confirm_close_user_tabs=true jika pengguna setuju.',\n"
+            "  }));\n"
+            "} else {\n"
+            "  const task = await _activateEntry(entry);\n"
+            "  const tabs = await task.tabs();\n"
+            "  const hasUserTab = tabs.some((t) => t.openedBy === 'unknown');\n"
+            f"  if (hasUserTab && !{json.dumps(bool(confirm_close_user_tabs))}) {{\n"
+            f"    console.log({json.dumps(_MARKER)} + JSON.stringify({{\n"
+            "      status: 'confirmation_required',\n"
+            "      space_id: entry.id,\n"
+            "      space: entry.name || String(entry.id),\n"
+            "      tabs: tabs.map((t) => ({ label: t.label || '', title: t.title || '', url: t.url || '', openedBy: t.openedBy || '' })),\n"
+            "      message: 'Space ini berisi tab yang dibuka pengguna. Minta konfirmasi pengguna terlebih dahulu lalu panggil lagi dengan confirm_close_user_tabs=true.',\n"
+            "    }));\n"
+            "  } else {\n"
+            "    let closedCount = 0;\n"
+            "    if (!hasUserTab) {\n"
+            "      closedCount = tabs.length;\n"
+            "      await task.finish({ keep: [] });\n"
+            "    } else {\n"
+            "      const pages = await task.pages();\n"
+            "      for (const p of [...pages].reverse()) {\n"
+            "        try { await p.close(); closedCount += 1; } catch (_) {}\n"
+            "      }\n"
+            "      try { await task.finish({ keep: [] }); } catch (_) {}\n"
+            "    }\n"
+            "    const remaining = await listTaskSpaces();\n"
+            f"    console.log({json.dumps(_MARKER)} + JSON.stringify({{\n"
+            "      status: 'success',\n"
+            "      closed_space_id: entry.id,\n"
+            "      closed_space: entry.name || String(entry.id),\n"
+            "      closed_tabs: closedCount,\n"
+            "      remaining_spaces_count: remaining.length,\n"
+            "    }));\n"
+            "  }\n"
+            "}\n"
+        )
+        return await self._run_mjs(script, timeout=30)
+
+    async def screenshot(
+        self,
+        *,
+        space: str = _DEFAULT_SPACE,
+        page_label: str = "p1",
+        filename: str = "",
+        full_page: bool = False,
+    ) -> dict[str, Any]:
+        sp = (space or _DEFAULT_SPACE).strip() or _DEFAULT_SPACE
+        lbl = (page_label or "p1").strip() or "p1"
+        raw_name = Path(str(filename or "").strip()).name
+        if not raw_name:
+            ts = datetime.now(timezone.utc).astimezone().strftime("%Y%m%d_%H%M%S")
+            raw_name = f"ego_{ts}.png"
+        safe_name = re.sub(r"[^a-zA-Z0-9._-]+", "_", raw_name).strip("._") or "ego_shot.png"
+        if not safe_name.lower().endswith(".png"):
+            safe_name = Path(safe_name).stem + ".png"
+
+        shot_dir = self._resolve_output_dir() / "Screenshots"
+        shot_dir.mkdir(parents=True, exist_ok=True)
+        out_path = (shot_dir / safe_name).resolve()
+        out_path.relative_to(shot_dir.resolve())
+        posix_path = str(out_path).replace("\\", "/")
+
+        script = (
+            f"{_ENSURE_SPACE_JS}\n"
+            f"const task = await _ensureSpace({json.dumps(sp)});\n"
+            f"const page = await _pickPage(task, {json.dumps(lbl)});\n"
+            f"const saved = await page.screenshot({{ path: {json.dumps(posix_path)}, fullPage: {json.dumps(bool(full_page))} }});\n"
+            "const result = {\n"
+            "  status: 'success',\n"
+            "  space: task.name || String(task.spaceId),\n"
+            "  page_label: page.label,\n"
+            "  url: await page.url(),\n"
+            "  title: await page.title(),\n"
+            "  path: saved || " + json.dumps(posix_path) + ",\n"
+            "  full_page: " + json.dumps(bool(full_page)) + ",\n"
+            "};\n"
+            f"console.log({json.dumps(_MARKER)} + JSON.stringify(result));\n"
+        )
+        res = await self._run_mjs(script, timeout=30)
+        if res.get("status") == "success" and out_path.is_file():
+            res["path"] = str(out_path)
+            res["size_bytes"] = out_path.stat().st_size
         return res
 
     async def import_profile(self, browser: str = "chrome", profile: str = "Default") -> dict[str, Any]:
@@ -866,6 +1159,8 @@ class EgoBrowserService:
         space: str = _DEFAULT_SPACE,
         page_label: str = "p1",
         new_tab: bool = False,
+        reuse_existing: bool = True,
+        bring_to_front: bool = True,
         snapshot_scope: str = "only_within_viewport",
     ) -> dict[str, Any]:
         raw_url = (url or "").strip()
@@ -899,24 +1194,107 @@ class EgoBrowserService:
         lbl = (page_label or "p1").strip() or "p1"
         raw_scope = (snapshot_scope or "only_within_viewport").strip().lower()
         scope = "full_page" if raw_scope == "full_page" else "only_within_viewport"
+        hint_words = _build_reuse_hint_words(
+            raw_url,
+            original_query=original_query,
+            matched_title=str((resolved_match or {}).get("title") or ""),
+        )
+        can_reuse = bool(reuse_existing and not new_tab and raw_url.startswith(("http://", "https://")))
 
         script = (
             f"{_ENSURE_SPACE_JS}\n"
-            f"const task = await _ensureSpace({json.dumps(sp)});\n"
-            f"const page = { 'await task.newPage()' if new_tab else f'await _pickPage(task, {json.dumps(lbl)})' };\n"
-            f"await page.goto({json.dumps(raw_url)});\n"
-            f"const snap = await page.snapshot({{ scope: {json.dumps(scope)} }});\n"
+            f"const targetUrl = {json.dumps(raw_url)};\n"
+            f"const spName = {json.dumps(sp)};\n"
+            f"const reqLabel = {json.dumps(lbl)};\n"
+            f"const wantReuse = {json.dumps(can_reuse)};\n"
+            f"const hintWords = {json.dumps(hint_words)};\n"
+            f"const snapScope = {json.dumps(scope)};\n"
+            "const spaces = await listTaskSpaces();\n"
+            "let reusedTask = null;\n"
+            "let reusedPage = null;\n"
+            "let reusedEntry = null;\n"
+            "if (wantReuse) {\n"
+            "  const primary = _resolveSpaceEntry(spaces, spName);\n"
+            "  const candidates = [];\n"
+            "  if (primary) candidates.push({ entry: primary, mustCheck: true });\n"
+            "  for (const s of spaces) {\n"
+            "    if (primary && s.id === primary.id) continue;\n"
+            "    if (s.ownership !== 'user') {\n"
+            "      candidates.push({ entry: s, mustCheck: true });\n"
+            "    } else if (_titleHintMatches(s.recentTabTitles, hintWords)) {\n"
+            "      candidates.push({ entry: s, mustCheck: false });\n"
+            "    }\n"
+            "  }\n"
+            "  let bestScore = 0;\n"
+            "  for (const cand of candidates) {\n"
+            "    const e = cand.entry;\n"
+            "    const wasUser = e.ownership === 'user';\n"
+            "    let t;\n"
+            "    try { t = await _activateEntry(e); } catch (_) { continue; }\n"
+            "    let tabs = [];\n"
+            "    try { tabs = await t.tabs(); } catch (_) {}\n"
+            "    let localBest = null;\n"
+            "    let localScore = 0;\n"
+            "    for (const tab of tabs) {\n"
+            "      const sc = _urlMatchScore(tab.url, targetUrl);\n"
+            "      if (sc > localScore && tab.page) {\n"
+            "        localScore = sc;\n"
+            "        localBest = tab.page;\n"
+            "      }\n"
+            "    }\n"
+            "    if (localScore > bestScore && localBest) {\n"
+            "      if (reusedTask && reusedEntry && reusedEntry.id !== e.id && reusedEntry.ownership === 'user') {\n"
+            "        try { await reusedTask.handOff(); } catch (_) {}\n"
+            "      }\n"
+            "      bestScore = localScore;\n"
+            "      reusedTask = t;\n"
+            "      reusedPage = localBest;\n"
+            "      reusedEntry = e;\n"
+            "      if (bestScore >= 3) break;\n"
+            "    } else if (wasUser) {\n"
+            "      try { await t.handOff(); } catch (_) {}\n"
+            "    }\n"
+            "  }\n"
+            "}\n"
+            "let task;\n"
+            "let page;\n"
+            "let reusedExisting = false;\n"
+            "let spaceId = null;\n"
+            "let spaceOut = spName;\n"
+            "if (reusedTask && reusedPage) {\n"
+            "  task = reusedTask;\n"
+            "  page = reusedPage;\n"
+            "  reusedExisting = true;\n"
+            "  spaceId = reusedEntry.id;\n"
+            "  spaceOut = reusedEntry.name || String(reusedEntry.id);\n"
+            "} else {\n"
+            "  const existingTarget = _resolveSpaceEntry(spaces, spName);\n"
+            "  task = existingTarget ? await _activateEntry(existingTarget) : await createTaskSpace(spName);\n"
+            f"  page = { 'await task.newPage()' if new_tab else 'await _pickPage(task, reqLabel)' };\n"
+            "  await page.goto(targetUrl);\n"
+            "  spaceId = task.spaceId;\n"
+            "  spaceOut = task.name || String(task.spaceId);\n"
+            "}\n"
+            f"if ({json.dumps(bool(bring_to_front))}) {{ await _focusTarget(task, page); }}\n"
+            "const snap = await page.snapshot({ scope: snapScope });\n"
             "const result = {\n"
             "  status: 'success',\n"
-            "  space: task.name,\n"
+            "  reused_existing: reusedExisting,\n"
+            "  space_id: spaceId,\n"
+            "  space: spaceOut,\n"
             "  page_label: page.label,\n"
             "  url: await page.url(),\n"
             "  title: await page.title(),\n"
             "  snapshot: snap,\n"
             "};\n"
+            "if (reusedExisting) {\n"
+            "  result.note = 'Tab sudah terbuka — langsung difokuskan tanpa memuat ulang. Gunakan new_tab=true atau reuse_existing=false jika memang ingin membuka ulang.';\n"
+            "}\n"
             f"console.log({json.dumps(_MARKER)} + JSON.stringify(result));\n"
         )
         res = await self._run_mjs(script, timeout=45)
+        if res.get("status") == "success" and bring_to_front:
+            res["window_focused"] = await asyncio.to_thread(_bring_ego_window_to_front)
         max_len = _FULL_SNAPSHOT_CHARS if scope == "full_page" else _COMPACT_SNAPSHOT_CHARS
         _apply_snapshot_paging(res, max_chars=max_len)
         if resolved_match is not None:

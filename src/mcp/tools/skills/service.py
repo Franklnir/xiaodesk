@@ -220,6 +220,21 @@ def _collect_bookmark_nodes(node: Any, out: list[dict[str, Any]]) -> None:
         _collect_bookmark_nodes(child, out)
 
 
+_CHROME_EPOCH_OFFSET_SEC = 11644473600
+
+
+def _chrome_time_to_epoch(raw_ts: Any) -> float:
+    """Convert Chromium WebKit microseconds-since-1601 timestamp to Unix epoch seconds."""
+    try:
+        val = int(raw_ts or 0)
+    except (TypeError, ValueError):
+        return 0.0
+    if val <= 0:
+        return 0.0
+    sec = (val / 1_000_000.0) - _CHROME_EPOCH_OFFSET_SEC
+    return sec if sec > 0 else 0.0
+
+
 def _read_ego_browser_entries(user_data_dir: Path | None) -> list[dict[str, Any]]:
     if user_data_dir is None or not user_data_dir.is_dir():
         return []
@@ -246,17 +261,27 @@ def _read_ego_browser_entries(user_data_dir: Path | None) -> list[dict[str, Any]
                     rows = con.execute(
                         "SELECT url, title, visit_count, last_visit_time "
                         "FROM urls WHERE hidden = 0 AND visit_count > 0 "
-                        "ORDER BY visit_count DESC, last_visit_time DESC LIMIT 1200"
+                        "ORDER BY visit_count DESC, last_visit_time DESC LIMIT 1000"
                     ).fetchall()
-                    for url, title, visits, _last in rows:
+                    recent_rows = con.execute(
+                        "SELECT url, title, visit_count, last_visit_time "
+                        "FROM urls WHERE hidden = 0 AND visit_count > 0 "
+                        "ORDER BY last_visit_time DESC LIMIT 200"
+                    ).fetchall()
+                    seen_urls: set[str] = set()
+                    for url, title, visits, last_raw in (*recent_rows, *rows):
                         u = str(url or "").strip()
-                        if not u.startswith(("http://", "https://")):
+                        if not u.startswith(("http://", "https://")) or u in seen_urls:
                             continue
+                        seen_urls.add(u)
+                        last_epoch = _chrome_time_to_epoch(last_raw)
                         entries.append(
                             {
                                 "url": u,
                                 "title": str(title or ""),
                                 "visit_count": int(visits or 1),
+                                "last_visit_ts": last_epoch,
+                                "last_visit_at": _fmt_local_ts(last_epoch) if last_epoch else "",
                                 "source": "ego_history",
                                 "profile": prof.name,
                             }
@@ -438,6 +463,45 @@ class SkillMemoryService:
             "message": f"Skill '{saved['name']}' tersimpan (sukses {saved['success_count']}, gagal {saved['fail_count']}, rate {saved['success_rate_pct']}%).",
             "skill": saved,
         }
+
+    def get_recent_ego_history_sync(self, *, limit: int = 5) -> list[dict[str, Any]]:
+        """Return recent Ego Lite History metadata only (no cookies, localStorage, or HTTP cache)."""
+        from src.mcp.tools.memory.service import redact_secrets
+
+        max_rows = max(1, min(int(limit or 5), 15))
+        raw_items = [
+            e
+            for e in self._get_ego_entries()
+            if e.get("source") == "ego_history"
+            and str(e.get("url") or "").startswith(("http://", "https://"))
+            and not any(h in (urlparse(str(e.get("url") or "")).hostname or "").lower() for h in _SKIP_HOST_HINTS)
+        ]
+        raw_items.sort(
+            key=lambda e: (float(e.get("last_visit_ts") or 0.0), int(e.get("visit_count") or 0)),
+            reverse=True,
+        )
+        out: list[dict[str, Any]] = []
+        seen: set[str] = set()
+        for entry in raw_items:
+            raw_url = str(entry.get("url") or "")
+            key = _normalize_url_key(raw_url)
+            if not key or key in seen:
+                continue
+            seen.add(key)
+            # Strip query string to avoid surfacing tokens/session params in briefings.
+            clean_url = redact_secrets(raw_url.split("?", 1)[0].split("#", 1)[0])[:180]
+            out.append(
+                {
+                    "title": redact_secrets(str(entry.get("title") or key))[:100],
+                    "url": clean_url,
+                    "visit_count": int(entry.get("visit_count") or 1),
+                    "last_visit_at": str(entry.get("last_visit_at") or ""),
+                    "profile": str(entry.get("profile") or ""),
+                }
+            )
+            if len(out) >= max_rows:
+                break
+        return out
 
     def get_top_skills_summary_sync(self, *, limit: int = 5) -> list[dict[str, Any]]:
         data = self._load_store()

@@ -89,6 +89,35 @@ def find_ego_binary(platform_name: str | None = None) -> str | None:
     return None
 
 
+def find_ego_gui_binary(platform_name: str | None = None) -> str | None:
+    """Locate the Ego Lite desktop browser executable (separate from ego-browser CLI)."""
+    os_name = get_os_name(platform_name)
+    if os_name not in SUPPORTED_PLATFORMS:
+        return None
+    if os_name == "windows":
+        candidates: list[Path] = []
+        for env_key in ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"):
+            base = os.environ.get(env_key, "")
+            if base:
+                candidates.append(Path(base) / "Citro Labs" / "ego lite" / "Application" / "ego.exe")
+                candidates.append(Path(base) / "Programs" / "ego lite" / "ego.exe")
+        candidates.append(Path(r"C:\Program Files\Citro Labs\ego lite\Application\ego.exe"))
+        for cand in candidates:
+            if cand.is_file():
+                return str(cand)
+        return None
+    if os_name == "macos":
+        for cand in (
+            Path("/Applications/Ego Lite.app"),
+            Path("/Applications/Ego.app"),
+            Path.home() / "Applications" / "Ego Lite.app",
+            Path.home() / "Applications" / "Ego.app",
+        ):
+            if cand.exists():
+                return str(cand)
+    return None
+
+
 def get_platform_summary() -> dict[str, Any]:
     os_name = get_os_name()
     ego_bin = find_ego_binary()

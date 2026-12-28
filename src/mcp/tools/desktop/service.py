@@ -168,7 +168,7 @@ def _find_window_win32(app_or_title: str) -> dict[str, Any]:
     raise ValueError(f"Jendela '{app_or_title}' tidak ditemukan sedang terbuka.")
 
 
-def _focus_hwnd_win32(hwnd: int) -> None:
+def _focus_hwnd_win32(hwnd: int) -> bool:
     import win32api
     import win32con
     import win32gui
@@ -176,10 +176,12 @@ def _focus_hwnd_win32(hwnd: int) -> None:
 
     if win32gui.IsIconic(hwnd):
         win32gui.ShowWindow(hwnd, win32con.SW_RESTORE)
+    else:
+        win32gui.ShowWindow(hwnd, win32con.SW_SHOW)
 
     fg = win32gui.GetForegroundWindow()
     if fg == hwnd:
-        return
+        return True
 
     fg_tid = win32process.GetWindowThreadProcessId(fg)[0] if fg else 0
     cur_tid = win32api.GetCurrentThreadId()
@@ -191,19 +193,83 @@ def _focus_hwnd_win32(hwnd: int) -> None:
         win32gui.BringWindowToTop(hwnd)
         win32gui.SetForegroundWindow(hwnd)
     except Exception:
-        # Alt-tap fallback bypasses Windows foreground lock
-        try:
-            win32api.keybd_event(win32con.VK_MENU, 0, 0, 0)
-            win32api.keybd_event(win32con.VK_MENU, 0, win32con.KEYEVENTF_KEYUP, 0)
-            win32gui.SetForegroundWindow(hwnd)
-        except Exception:
-            pass
+        pass
     finally:
         if attached:
             try:
                 win32process.AttachThreadInput(cur_tid, fg_tid, False)
             except Exception:
                 pass
+
+    if win32gui.GetForegroundWindow() != hwnd:
+        # Alt-tap fallback bypasses Windows foreground lock
+        try:
+            win32api.keybd_event(win32con.VK_MENU, 0, 0, 0)
+            win32api.keybd_event(win32con.VK_MENU, 0, win32con.KEYEVENTF_KEYUP, 0)
+            win32gui.BringWindowToTop(hwnd)
+            win32gui.SetForegroundWindow(hwnd)
+        except Exception:
+            pass
+
+    if win32gui.GetForegroundWindow() != hwnd:
+        # Brief TOPMOST -> NOTOPMOST bounce raises window above obscured apps
+        try:
+            flags = win32con.SWP_NOMOVE | win32con.SWP_NOSIZE | win32con.SWP_SHOWWINDOW
+            win32gui.SetWindowPos(hwnd, win32con.HWND_TOPMOST, 0, 0, 0, 0, flags)
+            win32gui.SetWindowPos(hwnd, win32con.HWND_NOTOPMOST, 0, 0, 0, 0, flags)
+            win32gui.SetForegroundWindow(hwnd)
+        except Exception:
+            pass
+
+    return bool(win32gui.GetForegroundWindow() == hwnd)
+
+
+def focus_process_window_win32(
+    hints: list[str] | tuple[str, ...],
+    *,
+    timeout_seconds: float = 4.5,
+) -> dict[str, Any] | None:
+    """Poll briefly for a window matching process/title hints and force it to foreground."""
+    if sys.platform != "win32":
+        return None
+    norm_hints = [h.strip().lower() for h in hints if (h or "").strip()]
+    if not norm_hints:
+        return None
+
+    deadline = time.monotonic() + max(0.0, float(timeout_seconds))
+    while True:
+        windows = _enum_windows_win32()
+        picked: dict[str, Any] | None = None
+
+        # 1) Exact process filename / stem match (e.g. 'ego.exe', 'windowsterminal.exe')
+        for h in norm_hints:
+            h_stem = Path(h).stem.lower()
+            for win in windows:
+                proc = win["process_name"].lower()
+                if proc == h or Path(proc).stem.lower() == h_stem:
+                    picked = win
+                    break
+            if picked is not None:
+                break
+
+        # 2) Substring match on window title
+        if picked is None:
+            for h in norm_hints:
+                for win in windows:
+                    if h in win["title"].lower():
+                        picked = win
+                        break
+                if picked is not None:
+                    break
+
+        if picked is not None:
+            is_fg = _focus_hwnd_win32(picked["hwnd"])
+            picked["is_foreground"] = is_fg
+            return picked
+
+        if time.monotonic() >= deadline:
+            return None
+        time.sleep(0.25)
 
 
 def _inspect_uia_win32(
@@ -826,23 +892,59 @@ class DesktopControlService:
             raise ValueError("Path file atau URL tidak boleh kosong.")
 
         def _run() -> dict[str, Any]:
-            if raw.lower().startswith(("http://", "https://")):
-                target = raw
-            else:
-                expanded = os.path.expandvars(os.path.expanduser(raw))
-                resolved = Path(expanded)
-                if not resolved.is_absolute():
-                    desktop_cand = Path.home() / "Desktop" / resolved
-                    docs_cand = Path.home() / "Documents" / resolved
-                    if resolved.exists():
-                        resolved = resolved.resolve()
-                    elif desktop_cand.exists():
-                        resolved = desktop_cand.resolve()
-                    elif docs_cand.exists():
-                        resolved = docs_cand.resolve()
-                if not resolved.exists():
-                    raise ValueError(f"File atau folder tidak ditemukan: {raw}")
-                target = str(resolved)
+            is_url = raw.lower().startswith(("http://", "https://"))
+            if is_url:
+                from src.mcp.tools.app.utils import classify_browser_request
+                from src.utils.platform_support import EGO_INSTALL_ADVICE, find_ego_gui_binary
+
+                if app_name.strip() and classify_browser_request(app_name) == "other_browser":
+                    raise ValueError(
+                        f"XiaoDesk hanya menggunakan browser Ego Lite; '{app_name}' tidak diizinkan. "
+                        "Gunakan ego.open atau kosongkan app_name agar otomatis dibuka di Ego Lite."
+                    )
+                ego_gui = find_ego_gui_binary()
+                if not ego_gui:
+                    raise ValueError(EGO_INSTALL_ADVICE)
+                if sys.platform == "win32":
+                    subprocess.Popen(
+                        [ego_gui, raw],
+                        creationflags=subprocess.DETACHED_PROCESS
+                        | subprocess.CREATE_NEW_PROCESS_GROUP,
+                    )
+                    focused_win = focus_process_window_win32(
+                        ["ego.exe", "ego lite"], timeout_seconds=4.0
+                    )
+                    return {
+                        "status": "success",
+                        "opened": raw,
+                        "app": "Ego Lite",
+                        "focused": bool(focused_win and focused_win.get("is_foreground")),
+                        "hint": "Untuk kontrol halaman/tab/space penuh tanpa membuka ulang tab yang sudah ada, gunakan ego.open.",
+                    }
+                if sys.platform == "darwin":
+                    subprocess.Popen(["open", "-a", ego_gui, raw])
+                    return {
+                        "status": "success",
+                        "opened": raw,
+                        "app": "Ego Lite",
+                        "hint": "Untuk kontrol halaman/tab/space penuh tanpa membuka ulang tab yang sudah ada, gunakan ego.open.",
+                    }
+                raise RuntimeError("XiaoDesk hanya mendukung Windows dan macOS.")
+
+            expanded = os.path.expandvars(os.path.expanduser(raw))
+            resolved = Path(expanded)
+            if not resolved.is_absolute():
+                desktop_cand = Path.home() / "Desktop" / resolved
+                docs_cand = Path.home() / "Documents" / resolved
+                if resolved.exists():
+                    resolved = resolved.resolve()
+                elif desktop_cand.exists():
+                    resolved = desktop_cand.resolve()
+                elif docs_cand.exists():
+                    resolved = docs_cand.resolve()
+            if not resolved.exists():
+                raise ValueError(f"File atau folder tidak ditemukan: {raw}")
+            target = str(resolved)
 
             if sys.platform == "win32":
                 if app_name.strip():

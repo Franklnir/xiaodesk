@@ -1054,11 +1054,18 @@ class MemoryVaultService:
                         daily_lines.extend(entries[-10:])
 
             top_skills: list[dict[str, Any]] = []
-            if self._skill_memory is not None and hasattr(self._skill_memory, "get_top_skills_summary_sync"):
-                try:
-                    top_skills = self._skill_memory.get_top_skills_summary_sync(limit=5)
-                except Exception:
-                    pass
+            ego_recent_history: list[dict[str, Any]] = []
+            if self._skill_memory is not None:
+                if hasattr(self._skill_memory, "get_top_skills_summary_sync"):
+                    try:
+                        top_skills = self._skill_memory.get_top_skills_summary_sync(limit=5)
+                    except Exception:
+                        pass
+                if hasattr(self._skill_memory, "get_recent_ego_history_sync"):
+                    try:
+                        ego_recent_history = self._skill_memory.get_recent_ego_history_sync(limit=5)
+                    except Exception:
+                        pass
 
             unfinished: list[dict[str, Any]] = []
             last_topic = ""
@@ -1083,6 +1090,7 @@ class MemoryVaultService:
                 "last_actions": recent_actions,
                 "recent_notes": recent_notes,
                 "recent_websites": _top(state["websites"], key="last_ts", n=5),
+                "ego_recent_history": ego_recent_history,
                 "top_websites": _top(state["websites"], key="count", n=5),
                 "top_apps": _top(state["apps"], key="count", n=5),
                 "top_files": _top(state["files"], key="count", n=5),
@@ -1105,6 +1113,7 @@ class MemoryVaultService:
                 payload["daily_tail"] = payload["daily_tail"][-400:]
                 payload["recent_notes"] = payload["recent_notes"][:4]
                 payload["last_actions"] = payload["last_actions"][:5]
+                payload["ego_recent_history"] = payload["ego_recent_history"][:3]
             return payload
 
         return await asyncio.to_thread(_brief)

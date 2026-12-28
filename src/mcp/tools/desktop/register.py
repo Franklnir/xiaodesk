@@ -277,7 +277,7 @@ def register_desktop_tools(
         ),
         McpTool(
             "desktop.open_file",
-            "Open a local file, folder, or URL directly in its app (e.g. open a .drawio, .pptx, or script output file).",
+            "Open a local file, folder, or URL directly in its app (URLs are restricted strictly to Ego Lite; prefer ego.open for web automation and tab reuse).",
             PropertyList(
                 [
                     Property("path", PropertyType.STRING),

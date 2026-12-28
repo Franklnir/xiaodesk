@@ -126,10 +126,20 @@ def _try_powershell_start(app_name: str) -> bool:
     """尝试使用 PowerShell Start-Process 启动应用程序."""
     try:
         result = subprocess.run(
-            ["powershell", "-Command", "Start-Process", "-FilePath", app_name],
+            [
+                "powershell",
+                "-NoProfile",
+                "-Command",
+                "Start-Process",
+                "-FilePath",
+                app_name,
+                "-WindowStyle",
+                "Normal",
+            ],
             capture_output=True,
             text=True,
             timeout=10,
+            creationflags=subprocess.CREATE_NO_WINDOW,
         )
         return result.returncode == 0
     except Exception:

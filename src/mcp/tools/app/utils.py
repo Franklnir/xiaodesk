@@ -42,6 +42,69 @@ def clean_app_name(name: str) -> str:
     return name.strip()
 
 
+_GENERIC_BROWSER_TERMS = frozenset(
+    {
+        "browser",
+        "peramban",
+        "web browser",
+        "browser lokal",
+        "internet browser",
+        "浏览器",
+    }
+)
+
+_EGO_BROWSER_TERMS = frozenset(
+    {
+        "ego",
+        "ego lite",
+        "ego-lite",
+        "egolite",
+        "ego (lite)",
+        "ego browser",
+        "ego-browser",
+    }
+)
+
+_OTHER_BROWSER_TERMS = frozenset(
+    {
+        "chrome",
+        "google chrome",
+        "googlechrome",
+        "chromium",
+        "edge",
+        "microsoft edge",
+        "microsoft edge beta",
+        "msedge",
+        "firefox",
+        "mozilla",
+        "mozilla firefox",
+        "safari",
+        "brave",
+        "brave browser",
+        "opera",
+        "opera gx",
+        "vivaldi",
+        "arc",
+        "arc browser",
+        "tor browser",
+        "yandex",
+        "yandex browser",
+    }
+)
+
+
+def classify_browser_request(app_name: str) -> str:
+    """Classify app_name as 'ego', 'other_browser', or 'app'."""
+    norm = re.sub(r"\s+", " ", (app_name or "").strip().lower()).replace(".exe", "")
+    if not norm:
+        return "app"
+    if norm in _GENERIC_BROWSER_TERMS or norm in _EGO_BROWSER_TERMS:
+        return "ego"
+    if norm in _OTHER_BROWSER_TERMS:
+        return "other_browser"
+    return "app"
+
+
 class AppMatcher:
     """
     统一的应用程序匹配器.
@@ -54,8 +117,13 @@ class AppMatcher:
         "qq music": ["qqmusic", "qq音乐", "qq music"],
         "tencent meeting": ["tencent meeting", "腾讯会议", "voovmeeting"],
         "腾讯会议": ["tencent meeting", "腾讯会议", "voovmeeting"],
-        "google chrome": ["chrome", "googlechrome", "google chrome"],
-        "microsoft edge": ["msedge", "edge", "microsoft edge"],
+        "ego lite": ["ego (lite)", "ego lite", "egolite", "ego"],
+        "ego-lite": ["ego (lite)", "ego lite", "egolite", "ego"],
+        "egolite": ["ego (lite)", "ego lite", "egolite", "ego"],
+        "browser": ["ego (lite)", "ego lite", "egolite", "ego"],
+        "peramban": ["ego (lite)", "ego lite", "egolite", "ego"],
+        "浏览器": ["ego (lite)", "ego lite", "egolite", "ego"],
+        "ego": ["ego (lite)", "ego lite", "egolite", "ego"],
         "microsoft office": [
             "microsoft office",
             "office",
@@ -72,10 +140,6 @@ class AppMatcher:
         "wechat": ["wechat", "weixin", "微信"],
         "dingtalk": ["dingtalk", "钉钉", "ding"],
         "钉钉": ["dingtalk", "钉钉", "ding"],
-        "chrome": ["chrome", "googlechrome", "google chrome"],
-        "firefox": ["firefox", "mozilla"],
-        "edge": ["msedge", "edge", "microsoft edge"],
-        "safari": ["safari"],
         "notepad": ["notepad", "notepad++"],
         "calculator": ["calc", "calculator", "calculatorapp"],
         "calc": ["calc", "calculator", "calculatorapp"],
