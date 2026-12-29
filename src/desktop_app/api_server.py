@@ -546,6 +546,68 @@ def _make_handler(state: DesktopAppState):
                 self.wfile.write(raw)
                 return
 
+            # Audio playback endpoint (HTML <audio> uses ?token= since it cannot send custom headers)
+            if path == "/api/recordings/audio":
+                hdr_tok = str(self.headers.get("X-XiaoDesk-Token") or "").strip()
+                qs_tok = (qs.get("token") or [""])[0].strip()
+                if not (constant_time_equal(hdr_tok, state.session_token) or constant_time_equal(qs_tok, state.session_token)):
+                    self._send_json(401, {"status": "error", "message": "Token sesi tidak valid."}, req_id, t0, err="unauthorized")
+                    return
+                rec_id = (qs.get("rec_id") or [""])[0].strip()
+                rec = state.db.get_recording(rec_id)
+                if not rec:
+                    self.send_error(404)
+                    return
+                audio_p = Path(rec["file_path"]).resolve()
+                try:
+                    audio_p.relative_to(state.hub["recordings"].resolve())
+                except ValueError:
+                    self.send_error(403)
+                    return
+                if not audio_p.is_file():
+                    self.send_error(404)
+                    return
+                ext = audio_p.suffix.lower()
+                audio_mime = {
+                    ".ogg": "audio/ogg",
+                    ".wav": "audio/wav",
+                    ".webm": "audio/webm",
+                    ".mp3": "audio/mpeg",
+                    ".m4a": "audio/mp4",
+                }.get(ext, "application/octet-stream")
+                total_len = audio_p.stat().st_size
+                range_hdr = str(self.headers.get("Range") or "").strip()
+                start = 0
+                end = total_len - 1
+                status_code = 200
+                if range_hdr.startswith("bytes="):
+                    try:
+                        r_part = range_hdr[6:].split(",")[0].strip()
+                        r_start, r_end = r_part.split("-", 1)
+                        if r_start:
+                            start = max(0, int(r_start))
+                        if r_end:
+                            end = min(total_len - 1, int(r_end))
+                        if start <= end < total_len:
+                            status_code = 206
+                    except Exception:
+                        start, end, status_code = 0, total_len - 1, 200
+                chunk_len = max(0, end - start + 1)
+                with open(audio_p, "rb") as fh:
+                    fh.seek(start)
+                    data = fh.read(chunk_len)
+                self.send_response(status_code)
+                self.send_header("Content-Type", audio_mime)
+                self.send_header("Accept-Ranges", "bytes")
+                self.send_header("Content-Length", str(len(data)))
+                if status_code == 206:
+                    self.send_header("Content-Range", f"bytes {start}-{end}/{total_len}")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(data)
+                return
+
             if not self._check_auth():
                 self._send_json(401, {"status": "error", "message": "Token sesi tidak valid."}, req_id, t0, err="unauthorized")
                 return
@@ -817,6 +879,25 @@ def _make_handler(state: DesktopAppState):
                         "folder_whitelist": state.db.get_setting("folder_whitelist", [], is_json=True) or [],
                         "autostart_enabled": get_windows_autostart(),
                         "minimize_to_tray": bool(state.db.get_setting("minimize_to_tray", "1") == "1"),
+                    }, req_id, t0)
+                    return
+
+                if path == "/api/recordings":
+                    q = (qs.get("q") or [""])[0]
+                    items = state.db.list_recordings(query=q, limit=120)
+                    cfg = state.recording.get_config(include_token=False)
+                    self._send_json(200, {
+                        "status": "success",
+                        "items": items,
+                        "config": cfg,
+                    }, req_id, t0)
+                    return
+
+                if path == "/api/recordings/config":
+                    inc = (qs.get("reveal") or ["0"])[0] == "1"
+                    self._send_json(200, {
+                        "status": "success",
+                        "config": state.recording.get_config(include_token=inc),
                     }, req_id, t0)
                     return
 
@@ -1324,6 +1405,7 @@ def _make_handler(state: DesktopAppState):
                         "output": state.hub["output"],
                         "vault": state.hub["vault"],
                         "logs": state.hub["logs"],
+                        "recordings": state.hub["recordings"],
                         "data": state.data_dir,
                     }
                     ok = open_in_file_manager(target_map.get(kind, state.hub["home"]))

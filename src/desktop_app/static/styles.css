@@ -1219,3 +1219,94 @@ tbody tr:hover td { background: #FAF9FD; }
 @media (prefers-reduced-motion: reduce) {
   .view.active, .boot-card, .boot-mark, .boot-bar-fill, .wa-pulse-dot, .xd-toast, .xd-spinner { animation: none !important; }
 }
+
+/* --- Perekaman Suara (ESP32 & PC) --- */
+.rec-url-grid, .rec-cfg-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 10px;
+}
+@media (max-width: 900px) {
+  .rec-url-grid, .rec-cfg-grid { grid-template-columns: 1fr; }
+}
+.rec-url-box {
+  background: var(--bg-soft, #F8F7FC);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.rec-url-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.rec-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: var(--ok-bg, #ECFDF5);
+  color: var(--ok, #059669);
+  border: 1px solid rgba(5, 150, 105, 0.2);
+}
+.rec-live-pill.recording {
+  background: #FEF2F2;
+  color: #DC2626;
+  border-color: rgba(220, 38, 38, 0.35);
+  animation: recPulse 1.2s ease-in-out infinite;
+}
+@keyframes recPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+.nav-dot.rec-live {
+  background: #DC2626 !important;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.25);
+}
+.rec-item {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: #fff;
+}
+.rec-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.rec-item-title {
+  font-weight: 700;
+  font-size: 13.5px;
+  color: var(--ink);
+}
+.rec-meta {
+  font-size: 11.5px;
+  color: var(--muted);
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 3px;
+}
+.rec-audio {
+  width: 100%;
+  height: 36px;
+  margin-top: 10px;
+}
+.rec-transcript {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #FAF8FF;
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}

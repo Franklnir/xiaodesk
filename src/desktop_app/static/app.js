@@ -44,6 +44,12 @@
     egoSyncTimer: null,
     lastLogDetailText: "",
     _pollBusy: false,
+    recRevealToken: false,
+    recConfig: null,
+    recItems: [],
+    pcRecorder: null,
+    pcRecChunks: [],
+    pcRecStartedAt: 0,
   };
 
   const MCP_LABELS = {
