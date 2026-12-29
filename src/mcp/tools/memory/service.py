@@ -30,6 +30,9 @@ _TAG_RE = re.compile(r"[^a-z0-9_-]+")
 _SECRET_KV_RE = re.compile(
     r"(?i)((?:token|access_token|api_key|apikey|password|passwd|secret|auth|key)\s*[=:]\s*)([^\s&,\"';}]+)"
 )
+_SECRET_PREFIX_RE = re.compile(
+    r"\b(?:sk-[A-Za-z0-9_\-]{12,}|AIza[0-9A-Za-z_\-]{20,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9\-]{12,}|AQ\.[A-Za-z0-9_\-]{20,})\b"
+)
 _BEARER_RE = re.compile(r"(?i)(bearer\s+)([A-Za-z0-9._\-]+)")
 
 
@@ -40,6 +43,7 @@ def redact_secrets(text: str) -> str:
         return ""
     raw = _BEARER_RE.sub(r"\1***", raw)
     raw = _SECRET_KV_RE.sub(r"\1***", raw)
+    raw = _SECRET_PREFIX_RE.sub("***", raw)
     return raw
 
 
@@ -1077,6 +1081,48 @@ class MemoryVaultService:
                 except Exception:
                     pass
 
+            # Read recent automation runs (today / yesterday / last N days) from shared SQLite DB
+            automation_pending: list[dict[str, Any]] = []
+            automation_recent: list[dict[str, Any]] = []
+            try:
+                import sqlite3
+
+                db_path = self._vault_dir.parent / "Data" / "xiaodesk.db"
+                if db_path.is_file():
+                    cutoff_str = _fmt_ts(now_dt - timedelta(days=safe_days))
+                    conn = sqlite3.connect(f"file:{db_path.as_posix()}?mode=ro", uri=True, timeout=3.0)
+                    conn.row_factory = sqlite3.Row
+                    try:
+                        rows = conn.execute(
+                            "SELECT r.run_id, r.wf_id, w.name AS workflow_name, r.status, COALESCE(r.phase, '') AS phase, r.attempt_count, "
+                            "r.current_nd_id, r.current_node_label, r.completed_nodes, r.total_nodes, r.error, r.fix_hint, r.updated_at, r.started_at "
+                            "FROM workflow_runs r LEFT JOIN workflows w ON w.wf_id = r.wf_id "
+                            "WHERE COALESCE(NULLIF(r.updated_at,''), r.started_at) >= ? "
+                            "ORDER BY COALESCE(NULLIF(r.updated_at,''), r.started_at) DESC LIMIT 12",
+                            (cutoff_str,),
+                        ).fetchall()
+                        for r in rows:
+                            item = dict(r)
+                            automation_recent.append(item)
+                            if item["status"] in ("paused", "error", "cancelled"):
+                                automation_pending.append(item)
+                    finally:
+                        conn.close()
+            except Exception:
+                pass
+
+            suggested_followup = ""
+            if automation_pending:
+                top_p = automation_pending[0]
+                wf_lbl = top_p.get("workflow_name") or top_p.get("wf_id")
+                suggested_followup = (
+                    f"Ada sesi automation terakhir yang belum selesai: '{wf_lbl}' ({top_p['run_id']}, "
+                    f"status='{top_p['status']}', phase='{top_p.get('phase') or '-'}', progres {top_p.get('completed_nodes', 0)}/{top_p.get('total_nodes', 0)} node, "
+                    f"berhenti di {top_p.get('current_node_label') or 'node tertunda'}). "
+                    f"WAJIB konfirmasi ke user: 'Apakah kamu yakin ingin melanjutkan sesi terakhir \"{wf_lbl}\" di {top_p.get('current_node_label') or 'node ini'}, "
+                    "melompat ke node tertentu, atau mengulang dari awal?' Lalu panggil automation.resume(run_id=...) jika user setuju."
+                )
+
             payload: dict[str, Any] = {
                 "status": "success",
                 "now": _fmt_ts(now_dt),
@@ -1087,6 +1133,9 @@ class MemoryVaultService:
                 "recent_output_files": scan_output_files(self._output_dir, limit=10),
                 "last_topic": last_topic,
                 "unfinished_tasks": unfinished,
+                "pending_automations": automation_pending[:6],
+                "automation_runs_recent": automation_recent[:8],
+                "suggested_followup": suggested_followup,
                 "last_actions": recent_actions,
                 "recent_notes": recent_notes,
                 "recent_websites": _top(state["websites"], key="last_ts", n=5),

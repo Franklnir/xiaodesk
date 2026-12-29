@@ -14,6 +14,12 @@ class WindowsVolumeBackend:
 
     def _init(self) -> None:
         try:
+            import comtypes
+
+            try:
+                comtypes.CoInitialize()
+            except OSError:
+                pass
             from pycaw.pycaw import AudioUtilities
 
             device = AudioUtilities.GetSpeakers()

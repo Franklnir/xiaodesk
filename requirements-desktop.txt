@@ -1,0 +1,11 @@
+# Dependensi tambahan khusus XiaoDesk Desktop App (Windows full-stack, ringan!)
+# Dipisahkan dari requirements.txt agar CLI inti tetap super ramping.
+pywebview>=5.3
+pystray>=0.19.5
+pillow>=10.0
+qrcode>=7.4
+fpdf2>=2.7
+pypdf>=4.0
+python-docx>=1.1
+openpyxl>=3.1
+python-pptx>=0.6.23

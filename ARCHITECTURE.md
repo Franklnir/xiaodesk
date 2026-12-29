@@ -84,7 +84,19 @@ Diukur langsung dari codebase `xiaovox` penuh dan `XiaoDesk` (tidak menghitung `
 
 ---
 
-## 5. Perbaikan Teknis Tambahan dari `py-xiaozhi` / `xiaovox`
+## 5. Arsitektur Worker Bersama (Desktop App ↔ Terminal CLI)
+
+Mulai pembaruan ini, **satu proses Worker latar belakang** (`src/desktop_app/worker.py`) menjadi pemilik tunggal atas API lokal (`127.0.0.1`), koneksi **MCP Bridge**, **WhatsApp Bridge (`bridge.mjs`)**, **SQLite + FTS5**, **Automation Runner**, dan **Ego Lite Service**:
+
+| Lapisan | Peran Utama | Siklus Hidup |
+| :--- | :--- | :--- |
+| **Worker (`xiaodesk worker`)** | Menjaga MCP Bridge, WhatsApp, SQLite, & API tetap aktif bersama (`Data/worker_state.json`). | Tetap jalan saat jendela Desktop ditutup; berhenti hanya via `xiaodesk worker stop` atau tombol **Hentikan Worker** di UI/Tray. |
+| **Desktop App (`XiaoDesk Desktop` / `xiaodesk app`)** | Thin UI (`PyWebView` / browser) yang langsung menempel ke URL & token Worker (0ms reconnect). | Bebas dibuka/tutup tanpa memutus WhatsApp atau MCP. |
+| **Terminal CLI (`xiaodesk ...`)** | Kontrol cepat & inspeksi: `worker start\|stop\|status\|restart`, `start`, `status`, `logs`, `history`, `open`, `doctor`, `list-tools`, `update`, `stdio`, `delete` (user-only, otomatis sinkron ke Worker). | Saling melengkapi; tidak pernah membuat bridge duplikat. |
+
+---
+
+## 6. Perbaikan Teknis Tambahan dari `py-xiaozhi` / `xiaovox`
 
 1. **Dukungan `ping` JSON-RPC 2.0**: `mcp_server.py` asli di `xiaovox` belum menangani `method == "ping"` (akan membalas `-32601 Method not found`). Versi ini membalas `{}` dengan benar.
 2. **Pagination `tools/list` opsional (`max_tools_list_bytes`)**: Default `0` (kirim 1 frame penuh ~24 KB); bisa diset `8000` jika backend Xiaozhi membutuhkan `nextCursor`.

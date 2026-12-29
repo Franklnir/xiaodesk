@@ -24,13 +24,20 @@ def register_ego_tools(
     service: EgoBrowserService | None = None,
     memory_service=None,
     output_dir: Path | None = None,
+    node_credential_resolver: Callable[[str, str], dict[str, Any] | None] | None = None,
 ) -> EgoBrowserService:
     """Register ego.* Ego Lite browser automation MCP tools."""
     svc = (
         service
         if service is not None
-        else EgoBrowserService(memory_service=memory_service, output_dir=output_dir)
+        else EgoBrowserService(
+            memory_service=memory_service,
+            output_dir=output_dir,
+            node_credential_resolver=node_credential_resolver,
+        )
     )
+    if service is not None and node_credential_resolver is not None:
+        svc.set_node_credential_resolver(node_credential_resolver)
 
     async def _find(args: dict[str, Any]) -> str:
         try:
@@ -49,11 +56,13 @@ def register_ego_tools(
                 await svc.open_url(
                     str(args.get("url") or ""),
                     space=str(args.get("space") or "xiaovox"),
+                    account=str(args.get("account") or ""),
                     page_label=str(args.get("page_label") or "p1"),
                     new_tab=bool(args.get("new_tab", False)),
                     reuse_existing=bool(args.get("reuse_existing", True)),
                     bring_to_front=bool(args.get("bring_to_front", True)),
                     snapshot_scope=str(args.get("snapshot_scope") or "only_within_viewport"),
+                    strict_space=bool(args.get("strict_space", False)),
                 )
             )
         except Exception as exc:
@@ -207,6 +216,250 @@ def register_ego_tools(
         except Exception as exc:
             return _dump({"status": "error", "message": str(exc)})
 
+    async def _sync_accounts(args: dict[str, Any]) -> str:
+        mode = str(args.get("mode") or "refresh").strip().lower()
+        if mode not in ("refresh", "import_all", "status"):
+            return _dump({"status": "error", "message": "mode harus salah satu dari: refresh | import_all | status."})
+        try:
+            from src.desktop_app.worker import get_live_worker, resolve_worker_data_dir, worker_api_call
+
+            live = get_live_worker(resolve_worker_data_dir({}))
+            if live is not None:
+                if mode == "status":
+                    res = worker_api_call(live, "GET", "/api/ego/sync-status", timeout=5.0)
+                else:
+                    res = worker_api_call(live, "POST", "/api/ego/sync-accounts", {"mode": mode}, timeout=5.0)
+                return _dump({"status": "success", "synced_with_desktop": True, **(res if isinstance(res, dict) else {})})
+        except Exception:
+            pass
+        # Headless fallback when Desktop Worker is not active
+        try:
+            prof = await svc.list_profiles()
+            if mode == "import_all":
+                missing = [p for p in (prof.get("chrome_profiles") or []) if p.get("email") and not p.get("imported")]
+                ok_cnt, fail_cnt, errs = 0, 0, []
+                for cp in missing:
+                    r = await svc.import_profile(browser=str(cp.get("browser") or "chrome"), profile=str(cp.get("id") or "Default"))
+                    if r.get("status") == "success":
+                        ok_cnt += 1
+                    else:
+                        fail_cnt += 1
+                        errs.append(f"{cp.get('email')}: {str(r.get('message') or 'gagal')[:80]}")
+                return _dump({"status": "success", "synced_with_desktop": False, "imported_count": ok_cnt, "failed_count": fail_cnt, "errors": errs})
+            return _dump({
+                "status": "success",
+                "synced_with_desktop": False,
+                "ego_profiles": len(prof.get("profiles") or []),
+                "missing_chrome_profiles": len([p for p in (prof.get("chrome_profiles") or []) if p.get("email") and not p.get("imported")]),
+            })
+        except Exception as exc:
+            return _dump({"status": "error", "message": str(exc)})
+
+    async def _history_insights(args: dict[str, Any]) -> str:
+        import asyncio
+
+        try:
+            mem = svc._get_memory()
+            return _dump(
+                await asyncio.to_thread(
+                    mem.get_site_account_insights_sync,
+                    str(args.get("query") or ""),
+                    include_chrome=bool(args.get("include_chrome", True)),
+                    limit=int(args.get("limit", 15) or 15),
+                )
+            )
+        except Exception as exc:
+            return _dump({"status": "error", "message": str(exc)})
+
+    async def _accounts(args: dict[str, Any]) -> str:
+        try:
+            refresh = bool(args.get("refresh_profiles", True))
+            return _dump(await svc.list_registered_accounts(refresh_profiles=refresh))
+        except Exception as exc:
+            return _dump({"status": "error", "message": str(exc)})
+
+    async def _read_text(args: dict[str, Any]) -> str:
+        try:
+            return _dump(
+                await svc.read_text(
+                    space=str(args.get("space") or "xiaovox"),
+                    page_label=str(args.get("page_label") or "p1"),
+                    limit=int(args.get("limit", 8000) or 8000),
+                    offset=int(args.get("offset", 0) or 0),
+                )
+            )
+        except Exception as exc:
+            return _dump({"status": "error", "message": str(exc)})
+
+    async def _extract(args: dict[str, Any]) -> str:
+        try:
+            return _dump(
+                await svc.extract(
+                    space=str(args.get("space") or "xiaovox"),
+                    page_label=str(args.get("page_label") or "p1"),
+                    what=str(args.get("what") or "links"),
+                    query=str(args.get("query") or ""),
+                    limit=int(args.get("limit", 40) or 40),
+                )
+            )
+        except Exception as exc:
+            return _dump({"status": "error", "message": str(exc)})
+
+    async def _wait_for(args: dict[str, Any]) -> str:
+        try:
+            return _dump(
+                await svc.wait_for(
+                    space=str(args.get("space") or "xiaovox"),
+                    page_label=str(args.get("page_label") or "p1"),
+                    text=str(args.get("text") or ""),
+                    selector=str(args.get("selector") or ""),
+                    url=str(args.get("url") or ""),
+                    timeout_ms=int(args.get("timeout_ms", 10000) or 10000),
+                )
+            )
+        except Exception as exc:
+            return _dump({"status": "error", "message": str(exc)})
+
+    async def _click(args: dict[str, Any]) -> str:
+        try:
+            return _dump(
+                await svc.click(
+                    space=str(args.get("space") or "xiaovox"),
+                    page_label=str(args.get("page_label") or "p1"),
+                    target=str(args.get("target") or ""),
+                    text=str(args.get("text") or ""),
+                    role=str(args.get("role") or ""),
+                    exact=bool(args.get("exact", False)),
+                    timeout_ms=int(args.get("timeout_ms", 8000) or 8000),
+                    snapshot_after=bool(args.get("snapshot_after", True)),
+                )
+            )
+        except Exception as exc:
+            return _dump({"status": "error", "message": str(exc)})
+
+    async def _dialog(args: dict[str, Any]) -> str:
+        try:
+            return _dump(
+                await svc.dialog(
+                    action=str(args.get("action") or "accept"),
+                    prompt_text=str(args.get("prompt_text") or ""),
+                    space=str(args.get("space") or "xiaovox"),
+                    page_label=str(args.get("page_label") or "p1"),
+                )
+            )
+        except Exception as exc:
+            return _dump({"status": "error", "message": str(exc)})
+
+    async def _upload_file(args: dict[str, Any]) -> str:
+        try:
+            return _dump(
+                await svc.upload_file(
+                    space=str(args.get("space") or "xiaovox"),
+                    page_label=str(args.get("page_label") or "p1"),
+                    target=str(args.get("target") or ""),
+                    path=str(args.get("path") or ""),
+                )
+            )
+        except Exception as exc:
+            return _dump({"status": "error", "message": str(exc)})
+
+    async def _download(args: dict[str, Any]) -> str:
+        try:
+            return _dump(
+                await svc.download(
+                    space=str(args.get("space") or "xiaovox"),
+                    page_label=str(args.get("page_label") or "p1"),
+                    target=str(args.get("target") or ""),
+                    filename=str(args.get("filename") or ""),
+                    timeout_ms=int(args.get("timeout_ms", 30000) or 30000),
+                )
+            )
+        except Exception as exc:
+            return _dump({"status": "error", "message": str(exc)})
+
+    async def _tabs(args: dict[str, Any]) -> str:
+        try:
+            return _dump(
+                await svc.tabs(
+                    action=str(args.get("action") or "list"),
+                    space=str(args.get("space") or "xiaovox"),
+                    tab_label=str(args.get("tab_label") or ""),
+                    url=str(args.get("url") or ""),
+                )
+            )
+        except Exception as exc:
+            return _dump({"status": "error", "message": str(exc)})
+
+    async def _state(args: dict[str, Any]) -> str:
+        try:
+            return _dump(
+                await svc.state(
+                    space=str(args.get("space") or ""),
+                    page_label=str(args.get("page_label") or ""),
+                )
+            )
+        except Exception as exc:
+            return _dump({"status": "error", "message": str(exc)})
+
+    async def _session_check(args: dict[str, Any]) -> str:
+        try:
+            return _dump(
+                await svc.session_check(
+                    space=str(args.get("space") or ""),
+                    page_label=str(args.get("page_label") or ""),
+                )
+            )
+        except Exception as exc:
+            return _dump({"status": "error", "message": str(exc)})
+
+    async def _google_login(args: dict[str, Any]) -> str:
+        try:
+            return _dump(
+                await svc.google_login(
+                    url=str(args.get("url") or ""),
+                    account=str(args.get("account") or ""),
+                    space=str(args.get("space") or ""),
+                    page_label=str(args.get("page_label") or "p1"),
+                    nd_id=str(args.get("nd_id") or ""),
+                )
+            )
+        except Exception as exc:
+            return _dump({"status": "error", "message": str(exc)})
+
+    async def _secure_login(args: dict[str, Any]) -> str:
+        try:
+            return _dump(
+                await svc.secure_login(
+                    nd_id=str(args.get("nd_id") or ""),
+                    url=str(args.get("url") or ""),
+                    account=str(args.get("account") or ""),
+                    space=str(args.get("space") or ""),
+                    page_label=str(args.get("page_label") or "p1"),
+                )
+            )
+        except Exception as exc:
+            return _dump({"status": "error", "message": str(exc)})
+
+    async def _dismiss_notifications(args: dict[str, Any]) -> str:
+        try:
+            return _dump(
+                await svc.dismiss_notifications(
+                    space=str(args.get("space") or "xiaovox"),
+                    page_label=str(args.get("page_label") or "p1"),
+                    close_popup_tabs=bool(args.get("close_popup_tabs", False)),
+                    suppress_permissions=bool(args.get("suppress_permissions", True)),
+                    native_ui=bool(args.get("native_ui", True)),
+                )
+            )
+        except Exception as exc:
+            return _dump({"status": "error", "message": str(exc)})
+
+    async def _account_for(args: dict[str, Any]) -> str:
+        try:
+            return _dump(await svc.account_for(str(args.get("target") or args.get("domain") or "")))
+        except Exception as exc:
+            return _dump({"status": "error", "message": str(exc)})
+
     tools = [
         McpTool(
             "ego.find",
@@ -227,16 +480,18 @@ def register_ego_tools(
         ),
         McpTool(
             "ego.open",
-            "Start here for web tasks (Ego Lite only): opens URL or nickname (auto-resolves 'Simbar'->SIMBA), FIRST checks if a matching tab is already open across spaces and focuses it without reloading (reuse_existing=true), brings the space & Ego Lite window to foreground (bring_to_front=true), records visit, and returns compact @ref snapshot. Never bypass CAPTCHA/OTP/payment — hand off to user.",
+            "Start here for web tasks (Ego Lite only): opens URL or nickname (auto-resolves 'Simbar'->SIMBA), FIRST checks if a matching tab is already open across spaces and focuses it without reloading (reuse_existing=true), brings the space & Ego Lite window to foreground (bring_to_front=true), records visit, and returns compact @ref snapshot. Pass strict_space=true with the node's configured space so Ego Lite stays strictly inside that space without creating a new space or wandering into others. Pass account='label atau email' to force a registered Google account (from ego.accounts) — it opens in that account's dedicated space with its Ego Lite profile. Never bypass CAPTCHA/OTP/payment — hand off to user.",
             PropertyList(
                 [
                     Property("url", PropertyType.STRING),
                     Property("space", PropertyType.STRING, default_value="xiaovox"),
+                    Property("account", PropertyType.STRING, default_value=""),
                     Property("page_label", PropertyType.STRING, default_value="p1"),
                     Property("new_tab", PropertyType.BOOLEAN, default_value=False),
                     Property("reuse_existing", PropertyType.BOOLEAN, default_value=True),
                     Property("bring_to_front", PropertyType.BOOLEAN, default_value=True),
                     Property("snapshot_scope", PropertyType.STRING, default_value="only_within_viewport"),
+                    Property("strict_space", PropertyType.BOOLEAN, default_value=False),
                 ]
             ),
             _open,
@@ -384,6 +639,217 @@ def register_ego_tools(
                 ]
             ),
             _import_profile,
+        ),
+        McpTool(
+            "ego.sync_accounts",
+            "Auto-sync/refresh Google accounts between Chrome/Edge and Ego Lite in the background, synced live with the % progress bar in XiaoDesk Desktop! mode: 'refresh' (fast scan) | 'import_all' (import all missing Chrome/Edge Google accounts into Ego Lite with live %) | 'status' (check current % progress & errors).",
+            PropertyList([Property("mode", PropertyType.STRING, default_value="refresh")]),
+            _sync_accounts,
+        ),
+        McpTool(
+            "ego.read_text",
+            "Read clean visible page text (paginated: limit/offset) — cheaper and clearer than a huge ARIA snapshot. Use this to read task lists, notes, or article content.",
+            PropertyList(
+                [
+                    Property("space", PropertyType.STRING, default_value="xiaovox"),
+                    Property("page_label", PropertyType.STRING, default_value="p1"),
+                    Property("limit", PropertyType.INTEGER, default_value=8000, min_value=200, max_value=40000),
+                    Property("offset", PropertyType.INTEGER, default_value=0, min_value=0),
+                ]
+            ),
+            _read_text,
+        ),
+        McpTool(
+            "ego.extract",
+            "Extract structured data from the page: what='links'|'tables'|'list'|'headings'|'inputs'|'all' with optional 'query' filter. Use this to count tasks (tables/list_items) instead of manually scanning snapshot lines.",
+            PropertyList(
+                [
+                    Property("what", PropertyType.STRING, default_value="links"),
+                    Property("query", PropertyType.STRING, default_value=""),
+                    Property("space", PropertyType.STRING, default_value="xiaovox"),
+                    Property("page_label", PropertyType.STRING, default_value="p1"),
+                    Property("limit", PropertyType.INTEGER, default_value=40, min_value=1, max_value=200),
+                ]
+            ),
+            _extract,
+        ),
+        McpTool(
+            "ego.wait_for",
+            "Wait until specific text appears, a selector exists, or URL matches (timeout_ms up to 60000) — e.g. wait for Gemini answer or post-login redirect. Returns matched/timed_out.",
+            PropertyList(
+                [
+                    Property("text", PropertyType.STRING, default_value=""),
+                    Property("selector", PropertyType.STRING, default_value=""),
+                    Property("url", PropertyType.STRING, default_value=""),
+                    Property("timeout_ms", PropertyType.INTEGER, default_value=10000, min_value=500, max_value=60000),
+                    Property("space", PropertyType.STRING, default_value="xiaovox"),
+                    Property("page_label", PropertyType.STRING, default_value="p1"),
+                ]
+            ),
+            _wait_for,
+        ),
+        McpTool(
+            "ego.click",
+            "Smart click that survives stale refs/overlays: finds button/link by text or role (e.g. text='Tugas', role='link') or css target, scrolls into view, clicks via JS, retries until timeout, and returns a fresh snapshot. PREFER this over ego.act(click) for normal UI clicks.",
+            PropertyList(
+                [
+                    Property("text", PropertyType.STRING, default_value=""),
+                    Property("role", PropertyType.STRING, default_value=""),
+                    Property("target", PropertyType.STRING, default_value=""),
+                    Property("exact", PropertyType.BOOLEAN, default_value=False),
+                    Property("timeout_ms", PropertyType.INTEGER, default_value=8000, min_value=500, max_value=30000),
+                    Property("space", PropertyType.STRING, default_value="xiaovox"),
+                    Property("page_label", PropertyType.STRING, default_value="p1"),
+                    Property("snapshot_after", PropertyType.BOOLEAN, default_value=True),
+                ]
+            ),
+            _click,
+        ),
+        McpTool(
+            "ego.dialog",
+            "Accept or dismiss an open JavaScript alert/confirm/prompt dialog (action='accept'|'dismiss', optional prompt_text) — fixes hung renderers blocked by a dialog.",
+            PropertyList(
+                [
+                    Property("action", PropertyType.STRING, default_value="accept"),
+                    Property("prompt_text", PropertyType.STRING, default_value=""),
+                    Property("space", PropertyType.STRING, default_value="xiaovox"),
+                    Property("page_label", PropertyType.STRING, default_value="p1"),
+                ]
+            ),
+            _dialog,
+        ),
+        McpTool(
+            "ego.upload_file",
+            "Upload a local file into the page's file input (default 'input[type=file]', or pass target css selector). Use for uploading PDF/tugas to Gemini etc.",
+            PropertyList(
+                [
+                    Property("path", PropertyType.STRING),
+                    Property("target", PropertyType.STRING, default_value=""),
+                    Property("space", PropertyType.STRING, default_value="xiaovox"),
+                    Property("page_label", PropertyType.STRING, default_value="p1"),
+                ]
+            ),
+            _upload_file,
+        ),
+        McpTool(
+            "ego.download",
+            "Click a selector that triggers a download and save the file into Documents/XiaoDesk/Output/Downloads/.",
+            PropertyList(
+                [
+                    Property("target", PropertyType.STRING),
+                    Property("filename", PropertyType.STRING, default_value=""),
+                    Property("timeout_ms", PropertyType.INTEGER, default_value=30000, min_value=1000, max_value=120000),
+                    Property("space", PropertyType.STRING, default_value="xiaovox"),
+                    Property("page_label", PropertyType.STRING, default_value="p1"),
+                ]
+            ),
+            _download,
+        ),
+        McpTool(
+            "ego.tabs",
+            "Manage tabs inside an Ego Lite space: action='list'|'new'|'switch'|'close' (tab_label like 'p1', optional url for new).",
+            PropertyList(
+                [
+                    Property("action", PropertyType.STRING, default_value="list"),
+                    Property("tab_label", PropertyType.STRING, default_value=""),
+                    Property("url", PropertyType.STRING, default_value=""),
+                    Property("space", PropertyType.STRING, default_value="xiaovox"),
+                ]
+            ),
+            _tabs,
+        ),
+        McpTool(
+            "ego.state",
+            "Lightweight context summary: active space, page_label, url, title, tabs/pages list (no full snapshot). Call this to re-orient after reconnect.",
+            PropertyList(
+                [
+                    Property("space", PropertyType.STRING, default_value=""),
+                    Property("page_label", PropertyType.STRING, default_value=""),
+                ]
+            ),
+            _state,
+        ),
+        McpTool(
+            "ego.session_check",
+            "Check if the current tab is logged in, sitting on a login wall (needs_login), or CAPTCHA-blocked. Use before/after any login step.",
+            PropertyList(
+                [
+                    Property("space", PropertyType.STRING, default_value=""),
+                    Property("page_label", PropertyType.STRING, default_value=""),
+                ]
+            ),
+            _session_check,
+        ),
+        McpTool(
+            "ego.google_login",
+            "Sign in with Google or saved node credentials: opens/inspects page in Ego space, clicks 'Masuk dengan Google' or account chooser, selects email, securely injects hidden DPAPI node password (via nd_id) if saved — NEVER exposes passwords to AI/logs, and stops cleanly on OTP/CAPTCHA.",
+            PropertyList(
+                [
+                    Property("url", PropertyType.STRING, default_value=""),
+                    Property("account", PropertyType.STRING, default_value=""),
+                    Property("space", PropertyType.STRING, default_value=""),
+                    Property("page_label", PropertyType.STRING, default_value="p1"),
+                    Property("nd_id", PropertyType.STRING, default_value=""),
+                ]
+            ),
+            _google_login,
+        ),
+        McpTool(
+            "ego.secure_login",
+            "Secret-hiding autonomous login tool for Browser/URL nodes: passes ONLY nd_id/account (NEVER plaintext password), chooses the node's Google account or fills email + hidden DPAPI-encrypted password safely in Ego Lite, and verifies session. Stops for CAPTCHA/2FA.",
+            PropertyList(
+                [
+                    Property("nd_id", PropertyType.STRING, default_value=""),
+                    Property("url", PropertyType.STRING, default_value=""),
+                    Property("account", PropertyType.STRING, default_value=""),
+                    Property("space", PropertyType.STRING, default_value=""),
+                    Property("page_label", PropertyType.STRING, default_value="p1"),
+                ]
+            ),
+            _secure_login,
+        ),
+        McpTool(
+            "ego.dismiss_notifications",
+            "Dismiss annoying browser notifications, native permission/save-password bubbles (Allow/Block/Translate/Save password), JavaScript alert/confirm dialogs, DOM cookie/app/promo popups, pointer-blocking overlays, and optional popup tabs — while preserving CAPTCHA and Login walls.",
+            PropertyList(
+                [
+                    Property("space", PropertyType.STRING, default_value="xiaovox"),
+                    Property("page_label", PropertyType.STRING, default_value="p1"),
+                    Property("close_popup_tabs", PropertyType.BOOLEAN, default_value=False),
+                    Property("suppress_permissions", PropertyType.BOOLEAN, default_value=True),
+                    Property("native_ui", PropertyType.BOOLEAN, default_value=True),
+                ]
+            ),
+            _dismiss_notifications,
+        ),
+        McpTool(
+            "ego.account_for",
+            "Look up which registered Google account is learned for a domain/URL (auto-learned from previous successful opens/logins). Use before opening a site.",
+            PropertyList(
+                [
+                    Property("target", PropertyType.STRING),
+                    Property("domain", PropertyType.STRING, default_value=""),
+                ]
+            ),
+            _account_for,
+        ),
+        McpTool(
+            "ego.accounts",
+            "List Google accounts registered in XiaoDesk (label, email, Ego Lite profile id, default flag, dedicated space name) and whether each has a ready Ego Lite profile. CALL THIS before any Google login or when the user mentions an account, then open the site with ego.open(url=..., account='label/email') so you never guess the wrong Google account.",
+            PropertyList([Property("refresh_profiles", PropertyType.BOOLEAN, default_value=True)]),
+            _accounts,
+        ),
+        McpTool(
+            "ego.history_insights",
+            "Read safe browser History metadata (NO cookies/passwords/query tokens) showing most-visited websites AND which Ego Lite / Chrome profile + Google email is most frequently used for each site! Use before logging in to pick the right Google account automatically.",
+            PropertyList(
+                [
+                    Property("query", PropertyType.STRING, default_value=""),
+                    Property("include_chrome", PropertyType.BOOLEAN, default_value=True),
+                    Property("limit", PropertyType.INTEGER, default_value=15, min_value=1, max_value=40),
+                ]
+            ),
+            _history_insights,
         ),
         McpTool(
             "ego.finish",

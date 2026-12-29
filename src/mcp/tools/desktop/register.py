@@ -205,6 +205,28 @@ def register_desktop_tools(
         except Exception as exc:
             return _dump({"status": "error", "message": str(exc)})
 
+    async def _open_terminal(args: dict[str, Any]) -> str:
+        try:
+            return _dump(
+                await svc.open_terminal(
+                    cwd=str(args.get("cwd") or ""),
+                    command=str(args.get("command") or ""),
+                )
+            )
+        except Exception as exc:
+            return _dump({"status": "error", "message": str(exc)})
+
+    async def _screenshot(args: dict[str, Any]) -> str:
+        try:
+            return _dump(
+                await svc.screenshot(
+                    filename=str(args.get("filename") or ""),
+                    active_window=bool(args.get("active_window", False)),
+                )
+            )
+        except Exception as exc:
+            return _dump({"status": "error", "message": str(exc)})
+
     tools = [
         McpTool(
             "desktop.list_windows",
@@ -403,6 +425,28 @@ def register_desktop_tools(
                 ]
             ),
             _notify,
+        ),
+        McpTool(
+            "desktop.open_terminal",
+            "Open a visible Windows Terminal or PowerShell window in a safe folder ('cwd'), optionally running a safe command (dangerous commands & 'xiaodesk delete' are blocked).",
+            PropertyList(
+                [
+                    Property("cwd", PropertyType.STRING, default_value=""),
+                    Property("command", PropertyType.STRING, default_value=""),
+                ]
+            ),
+            _open_terminal,
+        ),
+        McpTool(
+            "desktop.screenshot",
+            "Capture a PNG screenshot of the full desktop (or only active window with active_window=true) saved into Documents/XiaoDesk/Output/Screenshots.",
+            PropertyList(
+                [
+                    Property("filename", PropertyType.STRING, default_value=""),
+                    Property("active_window", PropertyType.BOOLEAN, default_value=False),
+                ]
+            ),
+            _screenshot,
         ),
     ]
 

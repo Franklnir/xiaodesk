@@ -1,0 +1,923 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>XiaoDesk Desktop</title>
+  <link rel="icon" href="/xiaodesk.ico" />
+  <meta name="xiaodesk-token" content="__XIAODESK_TOKEN__" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar (calm neutral canvas + sharp left rail active indicator) -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="4" width="16" height="16" rx="4"/>
+            <circle cx="12" cy="12" r="3" fill="#A78BFA" stroke="#A78BFA"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">XiaoDesk</div>
+          <div class="brand-sub" id="app-version-label">Desktop Studio • v1.0.0</div>
+        </div>
+      </div>
+
+      <nav class="nav" id="sidebar-nav">
+        <div class="nav-group">Utama</div>
+        <button class="nav-item active" data-view="dashboard" aria-current="page">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-item" data-view="automation">
+          <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M7.5 11.2 16.5 6.8M7.5 12.8l9 4.4"/></svg>
+          <span>Automation</span>
+        </button>
+        <button class="nav-item" data-view="ego">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+          <span>Ego Lite &amp; Spaces</span>
+        </button>
+
+        <div class="nav-group">Operasional</div>
+        <button class="nav-item" data-view="files">
+          <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+          <span>File &amp; Output</span>
+        </button>
+        <button class="nav-item" data-view="whatsapp">
+          <svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-12.5 7.5L3 20.5l1.6-5.2A8.5 8.5 0 1 1 21 11.5z"/></svg>
+          <span>WhatsApp</span>
+          <span class="nav-dot" id="wa-nav-dot" title="Status WhatsApp: Terputus" aria-label="Status WhatsApp: Terputus"></span>
+        </button>
+        <button class="nav-item" data-view="memory">
+          <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h14"/></svg>
+          <span>Memori &amp; Log</span>
+        </button>
+        <button class="nav-item" data-view="chatlog">
+          <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg>
+          <span>Log Percakapan</span>
+        </button>
+
+        <div class="nav-group">Sistem</div>
+        <button class="nav-item" data-view="storage">
+          <svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7"/></svg>
+          <span>Penyimpanan</span>
+        </button>
+        <button class="nav-item" data-view="settings">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Pengaturan</span>
+        </button>
+        <button class="nav-item" data-view="docs">
+          <svg viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M8 7h8M8 11h6"/></svg>
+          <span>Dokumentasi</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="mini-stat">
+          <span>Worker</span>
+          <strong id="sf-worker">--</strong>
+        </div>
+        <div class="mini-stat">
+          <span>RAM XiaoDesk</span>
+          <strong id="sf-ram">--</strong>
+        </div>
+        <div class="mini-stat">
+          <span>Sisa Disk</span>
+          <strong id="sf-disk">--</strong>
+        </div>
+        <button class="mini-guard" id="btn-emergency-stop" aria-live="polite" title="Tekan tombol Esc 2× cepat atau klik ini untuk membatalkan workflow berjalan">
+          <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span>Esc 2× Stop Darurat</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-title-wrap">
+          <h1 id="page-title">Dashboard</h1>
+          <div class="subtitle" id="page-subtitle">Ringkasan lokal, pratinjau Ego Lite, &amp; kontrol cepat</div>
+        </div>
+        <div class="topbar-actions">
+          <span class="status-pill" id="mcp-top-pill" role="button" tabindex="0" aria-label="Status koneksi MCP XiaoZhi" title="Klik untuk melihat atau mengatur koneksi MCP XiaoZhi">MCP: Cek...</span>
+          <span class="badge-req" id="last-req-badge" role="button" tabindex="0" aria-label="Lacak Request ID terakhir" title="Klik untuk melacak Request ID terakhir">req_—</span>
+          <button class="btn btn-sm btn-primary hidden" id="btn-app-update" title="Update aplikasi tersedia">
+            <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+            <span>Update</span>
+          </button>
+          <button class="btn btn-sm btn-soft" id="btn-split-top">
+            <svg class="ico ico-sm" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 4v16"/></svg>
+            <span>Split Ego Lite</span>
+          </button>
+          <button class="btn btn-sm btn-soft" id="btn-refresh-top" aria-label="Muat ulang tampilan">
+            <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+            <span>Muat Ulang</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="content" id="views-container">
+        <div class="mcp-alert-banner hidden" id="mcp-alert-banner" role="status" aria-live="polite"></div>
+        <!-- 1. DASHBOARD -->
+        <section class="view active" id="view-dashboard">
+          <!-- Compact unified hairline status strip -->
+          <div class="status-strip">
+            <div class="strip-cell">
+              <div class="strip-meta">
+                <div class="strip-label">MCP Xiaozhi</div>
+                <div class="strip-value" id="kpi-mcp">--</div>
+                <div class="strip-sub"><span id="kpi-tools">-- tools</span> · <span id="kpi-mcp-note">Tanpa terminal</span></div>
+              </div>
+              <button class="btn btn-xs btn-primary" id="btn-mcp-toggle">Aktifkan</button>
+            </div>
+            <div class="strip-cell">
+              <div class="strip-meta">
+                <div class="strip-label">Ego Lite</div>
+                <div class="strip-value" id="kpi-ego">--</div>
+                <div class="strip-sub">Profil login lokal</div>
+              </div>
+              <button class="strip-link" data-jump="ego" title="Kelola space Ego Lite">Kelola →</button>
+            </div>
+            <div class="strip-cell">
+              <div class="strip-meta">
+                <div class="strip-label">WhatsApp</div>
+                <div class="strip-value" id="kpi-wa">--</div>
+                <div class="strip-sub" id="kpi-wa-phone">1 nomor · send-only</div>
+              </div>
+              <button class="strip-link" data-jump="whatsapp" title="Atur koneksi WhatsApp">Kelola →</button>
+            </div>
+            <div class="strip-cell">
+              <div class="strip-meta">
+                <div class="strip-label">SQLite Lokal</div>
+                <div class="strip-value" id="kpi-files">0 file</div>
+                <div class="strip-sub" id="kpi-wf">0 workflow · 0 run</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- HERO: Full-width Large Live Ego Lite Preview -->
+          <div class="card preview-card" id="preview-card">
+            <div class="card-head">
+              <div>
+                <h2>Pratinjau Browser Ego Lite</h2>
+                <p class="muted" style="font-size:12px;">Memakai profil Ego Lite yang sudah login (tanpa login ulang)</p>
+              </div>
+              <div class="row-gap">
+                <button class="btn btn-sm btn-soft" id="btn-preview-live" type="button" title="Toggle pratinjau otomatis real-time">
+                  <span class="wa-pulse-dot" id="preview-live-dot"></span>
+                  <span id="preview-live-lbl">LIVE</span>
+                </button>
+                <button class="btn btn-sm btn-primary" id="btn-preview-refresh">
+                  <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+                  <span>Preview</span>
+                </button>
+                <button class="btn btn-sm btn-soft" id="btn-preview-expand" title="Perbesar pratinjau penuh di aplikasi">
+                  <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+                  <span>Perbesar</span>
+                </button>
+                <button class="btn btn-sm btn-soft" id="btn-preview-focus">
+                  <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6M10 14 21 3"/></svg>
+                  <span>Fokus</span>
+                </button>
+                <button class="btn btn-sm btn-soft" id="btn-preview-dismiss" title="Tutup popup, dialog JS, cookie banner, & notifikasi browser pengganggu">
+                  <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                  <span>Tutup Popup</span>
+                </button>
+                <button class="btn btn-sm btn-soft" id="btn-preview-split">
+                  <svg class="ico ico-sm" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 4v16"/></svg>
+                  <span>Split-Screen</span>
+                </button>
+              </div>
+            </div>
+            <div class="url-bar">
+              <select id="preview-space-select" class="input input-sm preview-space-select">
+                <option value="auto">Otomatis (Space aktif AI)</option>
+                <option value="xiaovox">Space: xiaovox</option>
+              </select>
+              <input id="preview-url-input" class="input input-sm" placeholder="Ketik URL atau nama situs (mis. google, shopee, docs)..." />
+              <button class="btn btn-sm btn-primary" id="btn-preview-open" style="flex-shrink:0;">Buka</button>
+            </div>
+            <div class="preview-frame" id="preview-frame">
+              <div class="preview-placeholder" id="preview-placeholder">
+                <div class="empty-icon-wrap">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+                </div>
+                <div>Klik <strong>Preview</strong> untuk memantau tab Ego Lite secara utuh tanpa terpotong, atau klik <strong>Split-Screen</strong> untuk berdampingan.</div>
+              </div>
+              <img id="preview-img" class="preview-img hidden" alt="Live Preview Ego Lite" title="Klik untuk memperbesar / perkecil" />
+            </div>
+            <div class="preview-meta" id="preview-meta">Siap · reuse_existing aktif (tidak memuat ulang tab yang sudah terbuka)</div>
+          </div>
+
+          <!-- Below Preview: Neat 3-column compact panel -->
+          <div class="dash-bottom-grid">
+            <div class="card">
+              <div class="card-head">
+                <h3>File Terbaru</h3>
+                <button class="btn btn-xs btn-soft" data-jump="files">Lihat semua</button>
+              </div>
+              <div id="dash-recent-files" class="mini-list"></div>
+            </div>
+            <div class="card">
+              <div class="card-head">
+                <h3>Log Terbaru</h3>
+                <button class="btn btn-xs btn-soft" data-jump="memory">Trace ID</button>
+              </div>
+              <div id="dash-recent-logs" class="mini-list"></div>
+            </div>
+            <div class="card soft-purple" style="display:flex;flex-direction:column;justify-content:space-between;">
+              <div>
+                <h3>Instruksi xiaozhi.me</h3>
+                <p class="muted" style="font-size:12px;margin:6px 0 12px;line-height:1.45;">Tempel ke menu <strong>Configure</strong> di xiaozhi.me agar agen memakai memori, <code>automation.*</code>, &amp; guard keamanan.</p>
+              </div>
+              <button class="btn btn-sm btn-primary btn-block" id="btn-copy-prompt">Salin Instruksi</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. AUTOMATION (Visual Node Canvas) -->
+        <section class="view" id="view-automation">
+          <div class="auto-toolbar card">
+            <select id="wf-select" class="input input-sm" style="max-width:250px;"></select>
+            <input id="wf-name" class="input input-sm" placeholder="Nama automation..." style="max-width:210px;" />
+            <button class="btn btn-sm btn-soft" id="btn-wf-new">+ Baru</button>
+            <button class="btn btn-sm btn-soft" id="btn-wf-save">Simpan</button>
+            <button class="btn btn-sm btn-soft" id="btn-wf-preflight" title="Cek kesiapan semua node sebelum jalan">Pre-flight</button>
+            <button class="btn btn-sm btn-primary" id="btn-wf-run">Jalankan</button>
+            <button class="btn btn-sm btn-danger hidden" id="btn-wf-cancel">Batal</button>
+            <button class="btn btn-sm btn-danger" id="btn-wf-del">Hapus</button>
+            <span class="toolbar-spacer"></span>
+            <span class="badge-req" id="wf-voice-badge" title="Perintah suara ke XiaoZhi (AI tidak bisa membuat/mengubah node)">Voice: "jalankan automation 1"</span>
+            <button class="btn btn-sm btn-soft" id="btn-wf-runs">Riwayat Run</button>
+          </div>
+          <div class="orch-bar hidden" id="wf-orch-bar"></div>
+          <div class="orch-bar hidden" id="wf-edge-bar"></div>
+
+          <div class="auto-palette">
+            <span class="muted" style="font-size:11.5px;font-weight:500;">Tambah Node</span>
+            <button class="pill-btn" data-add-node="url">
+              <svg class="ico ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/></svg>
+              Browser / URL
+            </button>
+            <button class="pill-btn" data-add-node="folder">
+              <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+              Folder / File
+            </button>
+            <button class="pill-btn" data-add-node="prompt">
+              <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>
+              Prompt
+            </button>
+            <button class="pill-btn" data-add-node="skill">
+              <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+              Slash Skill
+            </button>
+            <button class="pill-btn" data-add-node="wa">
+              <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-12.5 7.5L3 20.5l1.6-5.2A8.5 8.5 0 1 1 21 11.5z"/></svg>
+              WhatsApp
+            </button>
+            <span class="muted" style="margin-left:auto;font-size:11.5px;">Tarik port kanan ke kiri untuk panah · klik panah untuk kondisi/hapus</span>
+          </div>
+
+          <div class="auto-layout">
+            <div class="canvas-wrap" id="wf-canvas-wrap">
+              <svg class="canvas-edges" id="wf-edges-svg"></svg>
+              <div class="canvas-nodes" id="wf-nodes-layer"></div>
+            </div>
+
+            <aside class="card inspector" id="wf-inspector">
+              <h3>Pengaturan Node</h3>
+              <div id="inspector-empty" class="muted" style="font-size:12px;margin-top:8px;">Pilih node di canvas untuk mengatur URL, akun profil, folder, slash skill, atau prompt (maks. 250 karakter).</div>
+              <div id="inspector-form" class="hidden">
+                <label class="field-lbl">ID Node</label>
+                <div class="mono-pill" id="ins-id">-</div>
+                <label class="field-lbl">Label</label>
+                <input class="input input-sm" id="ins-label" maxlength="60" />
+                <div id="ins-url-wrap" class="hidden">
+                  <label class="field-lbl">URL Browser (Ego Lite)</label>
+                  <input class="input input-sm" id="ins-url" placeholder="https://..." />
+                  <label class="field-lbl">Akun Google / Profil Ego Lite</label>
+                  <select class="input input-sm" id="ins-profile">
+                    <option value="">Default (sesi terakhir)</option>
+                  </select>
+                  <div class="muted" id="ins-profile-hint" style="font-size:11px;margin-top:4px;line-height:1.35;">Default mengikuti sesi terakhir Ego Lite.</div>
+                  <div class="node-cred-card">
+                    <div class="node-cred-head">
+                      <span>Kredensial Login Otomatis</span>
+                      <span class="cred-badge" id="ins-login-pw-badge">Belum diisi</span>
+                    </div>
+                    <label class="field-lbl" style="margin-top:4px;">Akun Gmail / Email Login (Node Ini)</label>
+                    <input class="input input-sm" id="ins-login-email" type="email" autocomplete="off" placeholder="nama@gmail.com (otomatis jika profil punya email)" maxlength="160" />
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px;">
+                      <label class="field-lbl" style="margin:0;">Password (Tersembunyi &amp; DPAPI)</label>
+                      <button class="btn btn-xs btn-soft hidden" id="btn-ins-clear-pw" type="button" title="Hapus password tersimpan untuk node ini">Hapus</button>
+                    </div>
+                    <input class="input input-sm" id="ins-login-password" type="password" autocomplete="new-password" placeholder="Masukkan password (disembunyikan · enkripsi DPAPI)" maxlength="160" />
+                    <div class="muted" style="font-size:10.5px;margin-top:4px;line-height:1.35;">Password tidak pernah ditampilkan atau dibuka ke log/AI — diisi aman oleh tool <code>ego.secure_login</code> saat sesi keluar.</div>
+                  </div>
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px;">
+                    <label class="field-lbl" style="margin:0;">Space Ego Lite</label>
+                    <button class="btn btn-xs btn-soft" id="btn-ins-space-refresh" type="button" title="Deteksi ulang space Ego Lite yang sedang aktif">Refresh</button>
+                  </div>
+                  <select class="input input-sm" id="ins-space-select" style="margin-top:4px;">
+                    <option value="">Otomatis (sesuai profil / default)</option>
+                    <option value="__new__">+ Buat Space baru...</option>
+                  </select>
+                  <input class="input input-sm hidden" id="ins-space" placeholder="Nama space baru (mis. edlink-kelas)" maxlength="64" style="margin-top:6px;" />
+                  <div class="muted" id="ins-space-hint" style="font-size:11px;margin-top:4px;line-height:1.35;">Mendeteksi space Ego Lite aktif. XiaoZhi wajib memakai &amp; mengecek space ini dulu agar tidak membuat space/tab baru.</div>
+                </div>
+                <div id="ins-folder-wrap" class="hidden">
+                  <label class="field-lbl">Path Folder / File (sesuai Whitelist)</label>
+                  <div class="row-gap nowrap">
+                    <input class="input input-sm input-flex" id="ins-path" placeholder="C:\Users\...\Documents\XiaoDesk\Output" />
+                    <button class="btn btn-xs btn-soft" id="btn-ins-pick-folder" type="button" style="flex-shrink:0;">Pilih...</button>
+                  </div>
+                  <div class="preset-row" id="ins-folder-presets"></div>
+                </div>
+                <div id="ins-skill-wrap" class="hidden">
+                  <label class="field-lbl">Slash Skill Dokumen</label>
+                  <select class="input input-sm" id="ins-skill">
+                    <option value="/pdf">/pdf — Laporan PDF</option>
+                    <option value="/docx">/docx — Microsoft Word</option>
+                    <option value="/xlsx">/xlsx — Microsoft Excel</option>
+                    <option value="/pptx">/pptx — PowerPoint</option>
+                    <option value="/md">/md — Markdown</option>
+                    <option value="/txt">/txt — Teks Polos</option>
+                  </select>
+                  <label class="field-lbl">Judul Dokumen</label>
+                  <input class="input input-sm" id="ins-title" placeholder="Laporan Otomatis" />
+                </div>
+                <label class="field-lbl">Prompt Singkat <span id="ins-prompt-count" class="muted">0/250</span></label>
+                <textarea class="input input-sm" id="ins-prompt" rows="4" maxlength="250" placeholder="Instruksi ringkas untuk node ini..."></textarea>
+                <button class="btn btn-sm btn-danger btn-block" id="btn-ins-delete" style="margin-top:10px;">Hapus Node</button>
+              </div>
+            </aside>
+          </div>
+
+          <div class="card hidden" id="wf-runs-panel" style="margin-top:12px;">
+            <div class="card-head">
+              <h3>Riwayat Eksekusi Workflow</h3>
+              <button class="btn btn-xs btn-soft" id="btn-wf-runs-close">Tutup</button>
+            </div>
+            <div id="wf-runs-list"></div>
+          </div>
+        </section>
+
+        <!-- 3. EGO LITE & SPACES -->
+        <section class="view" id="view-ego">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Space Ego Lite Aktif</h2>
+                <p class="muted" style="font-size:12px;">Kelola fokus &amp; penutupan space dengan pengaman konfirmasi tab pengguna (<em>human-in-the-loop</em>).</p>
+              </div>
+              <div class="row-gap">
+                <button class="btn btn-sm btn-primary" id="btn-ego-refresh">Refresh Spaces</button>
+              </div>
+            </div>
+            <div id="ego-spaces-list" class="table-wrap"></div>
+          </div>
+
+          <div class="card" style="margin-top:12px;">
+            <div class="card-head">
+              <div>
+                <h2>Akun Google &amp; Profil Ego Lite</h2>
+                <p class="muted" style="font-size:12px;">Menampilkan seluruh email Google yang terdeteksi (Ego Lite &amp; Chrome/Edge). Pilihan <strong>Default</strong> selalu memakai sesi terakhir Ego Lite.</p>
+              </div>
+              <div class="row-gap">
+                <button class="btn btn-sm btn-soft" id="btn-ego-accounts-refresh">Refresh Akun</button>
+                <button class="btn btn-sm btn-primary" id="btn-ego-sync-all">Impor Semua Chrome</button>
+              </div>
+            </div>
+            <div id="ego-sync-wrap" class="ego-sync-wrap hidden">
+              <div class="ego-sync-head">
+                <span id="ego-sync-msg">Menyinkronkan akun Google...</span>
+                <strong id="ego-sync-pct">0%</strong>
+              </div>
+              <div class="bar-track"><div class="bar-fill" id="ego-sync-fill" style="width:0%"></div></div>
+            </div>
+            <div id="ego-accounts-list" class="table-wrap"></div>
+          </div>
+
+          <div class="card" style="margin-top:12px;">
+            <div class="card-head">
+              <div>
+                <h2>Akun Google Terdaftar (Registry)</h2>
+                <p class="muted" style="font-size:12px;">Daftarkan akun + label (mis. "Kuliah", "Pribadi") agar XiaoZhi selalu memilih profil yang benar lewat <code>ego.open(account=...)</code> — tidak bingung akun mana yang dipakai.</p>
+              </div>
+              <div class="row-gap">
+                <button class="btn btn-sm btn-soft" id="btn-acc-refresh">Refresh Daftar</button>
+                <button class="btn btn-sm btn-soft" id="btn-acc-import">Impor dari Profil Ego</button>
+              </div>
+            </div>
+            <div class="row-gap" style="flex-wrap:wrap;margin-bottom:8px;align-items:flex-end;">
+              <input id="acc-label" class="input input-sm" placeholder="Label (mis. Kuliah)" style="max-width:180px;" />
+              <select id="acc-profile-select" class="input input-sm" style="max-width:320px;"></select>
+              <label class="muted" style="font-size:12px;display:flex;align-items:center;gap:6px;"><input type="checkbox" id="acc-default" /> Jadikan default</label>
+              <button class="btn btn-sm btn-primary" id="btn-acc-add">+ Simpan Akun</button>
+            </div>
+            <div id="accounts-registry-list" class="table-wrap"></div>
+          </div>
+        </section>
+
+        <!-- 4. FILE & OUTPUT (SQLite FTS5) -->
+        <section class="view" id="view-files">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>File &amp; Output Lokal (SQLite FTS5)</h2>
+                <p class="muted" style="font-size:12px;">Pencarian instan lintas semua hasil <code>/pdf</code>, <code>/docx</code>, <code>/xlsx</code>, <code>/pptx</code>, <code>/md</code>, <code>/txt</code>, dan <em>screenshot</em>.</p>
+              </div>
+              <div class="row-gap">
+                <button class="btn btn-sm btn-soft" id="btn-open-output-folder">Buka Folder</button>
+                <button class="btn btn-sm btn-primary" id="btn-doc-quick">+ Buat Dokumen</button>
+              </div>
+            </div>
+            <div class="filter-row">
+              <input id="file-search-input" class="input" placeholder="Cari nama file, kategori, atau catatan..." />
+              <div class="chip-group" id="file-cat-chips">
+                <button class="chip active" data-cat="all">Semua</button>
+                <button class="chip" data-cat="PDF">PDF</button>
+                <button class="chip" data-cat="DOCX">DOCX</button>
+                <button class="chip" data-cat="XLSX">XLSX</button>
+                <button class="chip" data-cat="PPTX">PPTX</button>
+                <button class="chip" data-cat="MD/TXT">MD/TXT</button>
+                <button class="chip" data-cat="Screenshots">Screenshot</button>
+              </div>
+              <span class="muted" id="file-match-count" style="font-size:11.5px;margin-left:auto;font-variant-numeric:tabular-nums;"></span>
+            </div>
+            <div id="files-table-wrap" class="table-wrap"></div>
+          </div>
+        </section>
+
+        <!-- 5. WHATSAPP (Output-Only, 1 Nomor) -->
+        <section class="view" id="view-whatsapp">
+          <div class="two-col">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2>Koneksi WhatsApp (Output-Only)</h2>
+                  <p class="muted" style="font-size:12px;">Khusus <strong>1 nomor</strong> untuk menerima output hasil XiaoDesk. Pesan masuk diabaikan &amp; tidak disimpan.</p>
+                </div>
+                <span class="status-pill" id="wa-status-pill">Terputus</span>
+              </div>
+              <div class="tab-bar" role="tablist" aria-label="Metode pairing WhatsApp">
+                <button class="tab-btn active" role="tab" aria-selected="true" data-wa-tab="qr">QR Code</button>
+                <button class="tab-btn" role="tab" aria-selected="false" data-wa-tab="code">Pairing Code (8 Digit)</button>
+              </div>
+              <div id="wa-pane-qr" class="wa-pane">
+                <div class="qr-box" id="wa-qr-box"><div>Klik <strong>Mulai Pair QR</strong> lalu scan dari HP → WhatsApp → Perangkat Tertaut.</div></div>
+                <div class="wa-timer hidden" id="wa-qr-timer"></div>
+                <div><button class="btn btn-primary" id="btn-wa-start-qr">Mulai Pair QR</button></div>
+              </div>
+              <div id="wa-pane-code" class="wa-pane hidden">
+                <label class="field-lbl">Nomor WhatsApp (format 628xxx atau 08xxx)</label>
+                <input class="input" id="wa-phone-input" placeholder="6281234567890" />
+                <div class="pair-code-box hidden" id="wa-pair-code-box">---- ----</div>
+                <div class="wa-timer hidden" id="wa-code-timer" style="margin-top:8px;"></div>
+                <div style="margin-top:10px;"><button class="btn btn-primary" id="btn-wa-start-code">Minta Pairing Code</button></div>
+              </div>
+              <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
+                <label class="field-lbl" style="margin-top:0;">Kirim File Output ke WhatsApp</label>
+                <div class="muted" id="wa-send-hint" style="font-size:11.5px;margin-bottom:6px;">Hubungkan WhatsApp terlebih dahulu untuk mengirim file atau pesan tes.</div>
+                <div class="row-gap nowrap" style="margin-bottom:10px;">
+                  <select class="input input-sm input-flex" id="wa-file-select" disabled><option value="">Pilih file dari Output...</option></select>
+                  <button class="btn btn-sm btn-primary" id="btn-wa-send-file" style="flex-shrink:0;" disabled>Kirim File</button>
+                </div>
+                <div class="row-gap">
+                  <button class="btn btn-sm btn-soft" id="btn-wa-test" disabled>Kirim Pesan Tes</button>
+                  <button class="btn btn-sm btn-danger" id="btn-wa-disconnect" disabled>Putuskan &amp; Hapus Sesi</button>
+                </div>
+              </div>
+              <div class="muted" id="wa-msg" style="font-size:12px;margin-top:10px;"></div>
+            </div>
+
+            <div class="card">
+              <h2>Riwayat Pengiriman Output</h2>
+              <div id="wa-deliveries-wrap" class="table-wrap" style="margin-top:10px;"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. MEMORI & AKTIVITAS (+ Trace by ID) -->
+        <section class="view" id="view-memory">
+          <div class="card soft-purple" style="margin-bottom:12px;">
+            <div class="row-gap nowrap">
+              <input id="trace-id-input" class="input input-flex" placeholder="Lacak ID apa saja (req_..., run_..., stp_..., file_..., wa_...)" />
+              <button class="btn btn-primary" id="btn-trace-run" style="flex-shrink:0;">Lacak ID</button>
+              <button class="btn btn-soft" id="btn-trace-copy" type="button" style="flex-shrink:0;" title="Salin hasil Lacak ID ke clipboard">Salin Hasil</button>
+            </div>
+            <div id="trace-result" class="hidden" style="margin-top:10px;"></div>
+          </div>
+
+          <div class="card">
+            <div class="tab-bar" id="mem-tabs" role="tablist" aria-label="Panel Memori dan Log">
+              <button class="tab-btn active" role="tab" aria-selected="true" data-mem-tab="logs">Log Real-Time</button>
+              <button class="tab-btn" role="tab" aria-selected="false" data-mem-tab="notes">Catatan &amp; Sesi</button>
+              <button class="tab-btn" role="tab" aria-selected="false" data-mem-tab="habits">Kebiasaan &amp; Pelajaran</button>
+            </div>
+            <div id="mem-pane-logs">
+              <div class="row-gap" style="margin-bottom:10px;">
+                <label class="muted" style="font-size:12px;"><input type="checkbox" id="log-only-failed" /> Hanya yang gagal</label>
+                <button class="btn btn-xs btn-soft" id="btn-log-pause" type="button">Jeda Log</button>
+                <button class="btn btn-xs btn-soft" id="btn-copy-logs" style="margin-left:auto;">Salin Log</button>
+              </div>
+              <div id="mem-logs-wrap" class="table-wrap"></div>
+            </div>
+            <div id="mem-pane-notes" class="hidden">
+              <div id="mem-notes-wrap" class="mini-list"></div>
+            </div>
+            <div id="mem-pane-habits" class="hidden">
+              <pre class="code-box" id="mem-habits-pre"></pre>
+              <h3 style="margin:14px 0 6px;">Jangan Diulang (AUTO_LESSONS)</h3>
+              <pre class="code-box" id="mem-lessons-pre"></pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6b. LOG PERCAKAPAN (AI <-> XiaoDesk & Proses di Balik Layar) -->
+        <section class="view" id="view-chatlog">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Log Percakapan &amp; Proses Balik Layar</h2>
+                <p class="muted" style="font-size:12px;">Menampilkan pertukaran MCP (XiaoZhi ↔ XiaoDesk), eksekusi tool lengkap, konfirmasi node, percobaan retry, &amp; riwayat WhatsApp (token disamarkan). <em>Catatan: transkrip chatting suara bebas tetap berada di server xiaozhi.me karena protokol MCP hanya mengirim panggilan tool.</em></p>
+              </div>
+              <div class="row-gap">
+                <button class="btn btn-xs btn-soft" id="btn-chatlog-pause" type="button">Jeda Log</button>
+                <button class="btn btn-xs btn-primary" id="btn-chatlog-copy" type="button">Salin Semua Log</button>
+                <button class="btn btn-xs btn-danger" id="btn-chatlog-clear" type="button">Bersihkan</button>
+              </div>
+            </div>
+            <div class="filter-row" style="margin-top:8px;">
+              <input id="chatlog-search-input" class="input" placeholder="Cari tool, node, pesan, req_..., run_..." />
+              <div class="chip-group" id="chatlog-cat-chips">
+                <button class="chip active" data-cl-cat="all">Semua</button>
+                <button class="chip" data-cl-cat="mcp">MCP / AI</button>
+                <button class="chip" data-cl-cat="automation">Automation</button>
+                <button class="chip" data-cl-cat="ego">Ego / Browser</button>
+                <button class="chip" data-cl-cat="wa">WhatsApp</button>
+                <button class="chip" data-cl-cat="error">Error / Peringatan</button>
+              </div>
+              <span class="muted" id="chatlog-count" style="font-size:11.5px;margin-left:auto;font-variant-numeric:tabular-nums;"></span>
+            </div>
+            <div id="chatlog-list" class="chatlog-list"></div>
+          </div>
+        </section>
+
+        <!-- 7. PENYIMPANAN & PERFORMA -->
+        <section class="view" id="view-storage">
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">CPU Sistem</div>
+              <div class="kpi-value" id="st-cpu">--</div>
+              <div class="kpi-meta" id="st-cpu-app">App: --</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">RAM Terpakai (PC)</div>
+              <div class="kpi-value" id="st-ram">--</div>
+              <div class="kpi-meta" id="st-ram-app">XiaoDesk: --</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Sisa Disk PC</div>
+              <div class="kpi-value" id="st-disk-free">--</div>
+              <div class="kpi-meta" id="st-disk-total">--</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Total XiaoDesk</div>
+              <div class="kpi-value" id="st-xd-total">--</div>
+              <div class="kpi-meta" id="st-ego-size">Ego Lite: --</div>
+            </div>
+          </div>
+
+          <div class="orch-bar ok" id="st-impact-banner" style="margin-bottom:12px;">
+            <strong id="st-impact-text">Memuat analisis penyimpanan...</strong>
+          </div>
+
+          <div class="two-col" style="margin-bottom:12px;">
+            <div class="card">
+              <h3>Rincian Penyimpanan XiaoDesk</h3>
+              <div class="donut-layout" style="margin-top:8px;">
+                <svg id="st-donut-svg" viewBox="0 0 220 220" width="184" height="184" role="img" aria-label="Diagram donat rincian penyimpanan XiaoDesk"></svg>
+                <div id="st-donut-legend" class="legend-list"></div>
+              </div>
+            </div>
+            <div class="card">
+              <h3>Grafik RAM &amp; CPU Real-Time</h3>
+              <svg id="st-line-svg" viewBox="0 0 460 190" width="100%" height="184" role="img" aria-label="Grafik garis pemakaian RAM dan CPU sistem secara real-time"></svg>
+              <div class="muted" style="font-size:11.5px;">Ungu: % RAM sistem · Hijau: % CPU sistem</div>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="card">
+              <h3>File Terbanyak &amp; Terbesar</h3>
+              <div id="st-top-types" class="bar-list"></div>
+              <h4 style="margin:14px 0 6px;">Top 10 File Terbesar</h4>
+              <div id="st-largest-wrap" class="table-wrap"></div>
+            </div>
+            <div class="card">
+              <h3>Pembersihan &amp; Optimasi Aman</h3>
+              <p class="muted" style="font-size:12px;margin:6px 0 12px;">Selalu meminta konfirmasi sebelum menghapus log atau <em>screenshot</em> sementara.</p>
+              <div class="stack">
+                <button class="btn btn-soft" data-cleanup="prune_logs">Hapus Log &gt;30 Hari</button>
+                <button class="btn btn-soft" data-cleanup="clean_screenshots">Bersihkan Screenshot Sementara</button>
+                <button class="btn btn-soft" data-cleanup="vacuum">Optimasi Database SQLite (VACUUM)</button>
+                <button class="btn btn-primary" id="btn-open-data-folder">Buka Folder Data XiaoDesk</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 8. PENGATURAN & KEAMANAN -->
+        <section class="view" id="view-settings">
+          <div class="two-col">
+            <div class="card">
+              <h2>Koneksi MCP &amp; Keamanan</h2>
+              <label class="field-lbl">Status Endpoint Saat Ini</label>
+              <div class="mono-pill" id="set-mcp-preview">Belum diisi</div>
+              <label class="field-lbl">Ganti / Simpan MCP Endpoint (config.json lokal &amp; salinan DPAPI SQLite)</label>
+              <div class="secret-row">
+                <input class="input" id="set-mcp-input" type="password" placeholder="wss://api.xiaozhi.me/mcp/?token=..." />
+                <button class="btn btn-xs btn-soft" type="button" data-toggle-secret="set-mcp-input">Lihat</button>
+              </div>
+              <div class="row-gap" style="margin-top:10px;">
+                <button class="btn btn-sm btn-primary" id="btn-set-save-mcp">Simpan Endpoint</button>
+                <button class="btn btn-sm btn-danger" id="btn-set-del-mcp">Hapus MCP</button>
+                <span class="muted" style="font-size:11px;">Khusus URL MCP</span>
+              </div>
+
+              <div class="field-lbl" style="margin-top:18px;align-items:center;">
+                <span>Folder Whitelist (Node Folder/File)</span>
+                <button class="btn btn-xs btn-soft" id="btn-set-add-folder" type="button">+ Tambah Folder</button>
+              </div>
+              <p class="muted" style="font-size:11.5px;margin-bottom:6px;">Satu path folder per baris. Mencegah node Automation membaca folder di luar izin Anda.</p>
+              <textarea class="input" id="set-whitelist" rows="4" placeholder="C:\Users\nama\Downloads"></textarea>
+
+              <div class="row-gap" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);justify-content:space-between;">
+                <span class="muted" style="font-size:12px;">Versi Aplikasi: <strong id="set-version-text">v1.0.0</strong></span>
+                <button class="btn btn-xs btn-soft" id="btn-set-check-update">Cek Pembaruan</button>
+              </div>
+              <div class="row-gap" style="margin-top:10px;">
+                <label><input type="checkbox" id="set-autostart" /> Jalankan saat Windows nyala</label>
+              </div>
+              <div class="row-gap" style="margin-top:6px;">
+                <label><input type="checkbox" id="set-tray" /> Minimize ke System Tray saat ditutup</label>
+              </div>
+              <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                <span class="muted" style="font-size:11.5px;">Menutup jendela tidak memutus WhatsApp/MCP (berjalan di Worker).</span>
+                <button class="btn btn-xs btn-danger" id="btn-set-stop-worker" type="button">Hentikan Worker</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <h2>API Key BYOK &amp; Namespace Tool</h2>
+              <p class="muted" style="font-size:12px;margin-top:2px;">Opsional — dipakai oleh node <strong>Prompt</strong> / <strong>Slash Skill</strong> untuk mengolah teks dengan LLM.</p>
+              <label class="field-lbl">Base URL (OpenAI-compatible)</label>
+              <input class="input" id="set-llm-url" placeholder="https://api.openai.com/v1" />
+              <label class="field-lbl">Model</label>
+              <input class="input" id="set-llm-model" placeholder="gpt-4o-mini" />
+              <label class="field-lbl">API Key (DPAPI) <span id="set-llm-set" class="muted"></span></label>
+              <div class="secret-row">
+                <input class="input" id="set-llm-key" type="password" placeholder="sk-..." />
+                <button class="btn btn-xs btn-soft" type="button" data-toggle-secret="set-llm-key">Lihat</button>
+              </div>
+
+              <h3 style="margin:16px 0 6px;">Namespace Tool MCP</h3>
+              <div id="set-ns-grid" class="ns-grid"></div>
+              <p class="muted" style="font-size:11px;margin-top:12px;">Menyimpan whitelist, autostart, system tray, API BYOK, &amp; namespace tool.</p>
+              <button class="btn btn-primary btn-block" id="btn-set-save-all" style="margin-top:6px;">Simpan Semua Pengaturan</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 10. DOKUMENTASI & CEK KONEKSI -->
+        <section id="view-docs" class="view">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Cek Koneksi Sistem &amp; Kesiapan Browser</h2>
+                <div class="muted" style="font-size:12px;margin-top:2px;">Pastikan XiaoZhi MCP, Browser Ego Lite, WhatsApp, dan OfficeCLI sudah terhubung sebelum menjalankan otomasi.</div>
+              </div>
+              <div class="row-gap">
+                <button class="btn btn-sm btn-primary" id="btn-docs-recheck" type="button">Cek Ulang Status</button>
+                <button class="btn btn-sm btn-soft" id="btn-docs-go-settings" type="button">Pengaturan MCP</button>
+              </div>
+            </div>
+            <div class="docs-diag-grid" id="docs-diag-grid">
+              <div class="docs-diag-card">
+                <div class="docs-diag-top"><span>XiaoZhi MCP Bridge</span><span class="badge" id="docs-st-mcp">Memeriksa...</span></div>
+                <div class="docs-diag-detail" id="docs-det-mcp">Memeriksa endpoint &amp; tool aktif...</div>
+              </div>
+              <div class="docs-diag-card">
+                <div class="docs-diag-top"><span>Browser Ego Lite</span><span class="badge" id="docs-st-ego">Memeriksa...</span></div>
+                <div class="docs-diag-detail" id="docs-det-ego">Memeriksa binary, space aktif, &amp; akun Google...</div>
+                <div class="row-gap" style="margin-top:8px;">
+                  <button class="btn btn-xs btn-soft" id="btn-docs-open-ego" type="button">Buka / Fokus Browser</button>
+                  <button class="btn btn-xs btn-soft" id="btn-docs-sync-ego" type="button">Sinkron Akun Chrome</button>
+                </div>
+              </div>
+              <div class="docs-diag-card">
+                <div class="docs-diag-top"><span>WhatsApp Output</span><span class="badge" id="docs-st-wa">Memeriksa...</span></div>
+                <div class="docs-diag-detail" id="docs-det-wa">Memeriksa status pairing 1 nomor...</div>
+              </div>
+              <div class="docs-diag-card">
+                <div class="docs-diag-top"><span>OfficeCLI &amp; Worker</span><span class="badge" id="docs-st-office">Memeriksa...</span></div>
+                <div class="docs-diag-detail" id="docs-det-office">Memeriksa engine Word/Excel/PPT &amp; Worker...</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card accent-card" style="margin-top:14px;">
+            <div class="card-head">
+              <div>
+                <h2>1. Cara Aktivasi Awal &amp; Pengaturan di xiaozhi.me (Wajib Salin!)</h2>
+                <div class="muted" style="font-size:12px;margin-top:2px;">Setelah membuka aplikasi ini, salin Endpoint dari <code>xiaozhi.me</code> ke XiaoDesk, lalu salin instruksi di bawah ke kolom <strong>Configure</strong> pada konsol <code>xiaozhi.me</code> agar XiaoZhi patuh ke semua node &amp; tool.</div>
+              </div>
+              <div class="row-gap">
+                <button class="btn btn-sm btn-primary" id="btn-docs-copy-prompt" type="button">Salin Instruksi XiaoZhi</button>
+                <a class="btn btn-sm btn-soft" href="https://xiaozhi.me" target="_blank" rel="noopener">Buka xiaozhi.me</a>
+              </div>
+            </div>
+            <ol class="docs-step-list">
+              <li>Buka <a href="https://xiaozhi.me" target="_blank" rel="noopener">xiaozhi.me</a> &rarr; pilih perangkat/agen Anda &rarr; buka menu <strong>Configure</strong>.</li>
+              <li>Salin URL <strong>MCP Endpoint</strong> (format <code>wss://api.xiaozhi.me/mcp/?token=...</code>), tempel di tab <strong>Dashboard</strong> atau <strong>Pengaturan</strong> XiaoDesk, lalu klik <strong>Hubungkan</strong> hingga indikator bertuliskan <strong>Terhubung</strong> (hijau).</li>
+              <li>Klik tombol <strong>Salin Instruksi XiaoZhi</strong> di kanan atas kartu ini, lalu tempel ke kolom <strong>Role / System Prompt</strong> di halaman <strong>Configure</strong> <code>xiaozhi.me</code> dan simpan perubahan.</li>
+              <li>Pastikan <strong>Ego Lite</strong> sudah terpasang (<a href="https://lite.ego.app/download" target="_blank" rel="noopener">lite.ego.app/download</a>). Saat aplikasi dibuka, akun Chrome/Edge otomatis disinkronkan ke Ego Lite.</li>
+            </ol>
+            <label class="field-lbl" style="margin-top:10px;">Teks Instruksi Resmi untuk <code>xiaozhi.me</code> &rarr; Configure:</label>
+            <pre class="code-box" id="docs-prompt-box" style="max-height:210px;white-space:pre-wrap;"></pre>
+          </div>
+
+          <div class="grid-2" style="margin-top:14px;">
+            <div class="card">
+              <h2>2. Cara Mengatur Node Automation</h2>
+              <p class="muted" style="font-size:12px;margin-top:2px;">Buka menu <strong>Automation</strong>, tambah node, geser posisinya, lalu tarik panah dari titik ungu kanan (<code>●</code>) ke titik kiri (<code>○</code>) node berikutnya.</p>
+              <div class="docs-node-grid">
+                <div class="docs-node-item">
+                  <strong>1. Browser / URL</strong>
+                  <p>Isi <code>URL</code> situs, pilih <code>Akun Google / Profil</code>, kunci <code>Space Ego Lite</code> agar XiaoZhi tidak membuat tab/space baru, dan (opsional) isi <strong>Email &amp; Password Tersembunyi (DPAPI)</strong> agar saat sesi keluar AI bisa login mandiri via <code>ego.secure_login</code>.</p>
+                </div>
+                <div class="docs-node-item">
+                  <strong>2. Folder / File</strong>
+                  <p>Pilih path file/folder yang ada di Whitelist (<code>Documents\XiaoDesk</code>). File PDF, Word, Excel, dan PowerPoint dibaca terstruktur per halaman/slide/bab lewat <code>dev.read_document</code>.</p>
+                </div>
+                <div class="docs-node-item">
+                  <strong>3. Prompt AI &amp; 4. Slash Skill</strong>
+                  <p>Node <strong>Prompt</strong> mengolah/merangkum hasil node sebelumnya. Node <strong>Slash Skill</strong> (<code>/pdf</code>, <code>/docx</code>, <code>/xlsx</code>, <code>/pptx</code>, <code>/md</code>, <code>/txt</code>) menyusun dokumen rapi siap kirim memakai OfficeCLI + PDF.</p>
+                </div>
+                <div class="docs-node-item">
+                  <strong>5. WhatsApp Output</strong>
+                  <p>Pasang di akhir alur setelah data/dokumen siap. Mengirim laporan bersih &amp; lampiran ke 1 nomor WhatsApp yang sudah dipairing di tab <strong>WhatsApp</strong>.</p>
+                </div>
+              </div>
+              <div class="docs-legend">
+                <span><strong>Arti Warna Node:</strong></span>
+                <span class="badge ok">Hijau = Selesai Terkonfirmasi</span>
+                <span class="badge pending">Ungu Berkedip = Sedang Dikerjakan</span>
+                <span class="badge warn">Oranye = Menunggu Aksi/Login</span>
+                <span class="badge err">Merah = Gagal (Bisa Retry)</span>
+              </div>
+            </div>
+
+            <div class="card">
+              <h2>3. Cara Menggunakan &amp; Perintah ke XiaoZhi</h2>
+              <p class="muted" style="font-size:12px;margin-top:2px;">Anda cukup berbicara atau mengetik perintah ke XiaoZhi. Klik <strong>Salin</strong> untuk meniru contoh perintah:</p>
+              <div class="docs-cmd-list" id="docs-cmd-list">
+                <div class="docs-cmd-row">
+                  <div>
+                    <div class="docs-cmd-title">Jalankan Automation Step-by-Step</div>
+                    <code>Jalankan automation 1 dan kirim laporan rapi ke WhatsApp setelah semua node selesai.</code>
+                  </div>
+                  <button class="btn btn-xs btn-soft" type="button" data-copy-cmd="Jalankan automation 1 dan kirim laporan rapi ke WhatsApp setelah semua node selesai.">Salin</button>
+                </div>
+                <div class="docs-cmd-row">
+                  <div>
+                    <div class="docs-cmd-title">Login Otomatis (Akun &amp; Password Node) + Cek Tugas</div>
+                    <code>Buka automation 1, jika diminta login gunakan ego.secure_login untuk node tersebut lalu cek semua daftar tugasnya.</code>
+                  </div>
+                  <button class="btn btn-xs btn-soft" type="button" data-copy-cmd="Buka automation 1, jika diminta login gunakan ego.secure_login untuk node tersebut lalu cek semua daftar tugasnya.">Salin</button>
+                </div>
+                <div class="docs-cmd-row">
+                  <div>
+                    <div class="docs-cmd-title">Tutup Popup &amp; Notifikasi Browser Pengganggu</div>
+                    <code>Bersihkan semua notifikasi browser, cookie banner, dan popup di tab aktif pakai ego.dismiss_notifications lalu lanjutkan.</code>
+                  </div>
+                  <button class="btn btn-xs btn-soft" type="button" data-copy-cmd="Bersihkan semua notifikasi browser, cookie banner, dan popup di tab aktif pakai ego.dismiss_notifications lalu lanjutkan.">Salin</button>
+                </div>
+                <div class="docs-cmd-row">
+                  <div>
+                    <div class="docs-cmd-title">Lompat Node / Langsung ke Node Tertentu</div>
+                    <code>Untuk automation 1, dari node 1 langsung lompat ke node 3 lalu kirim ke WhatsApp.</code>
+                  </div>
+                  <button class="btn btn-xs btn-soft" type="button" data-copy-cmd="Untuk automation 1, dari node 1 langsung lompat ke node 3 lalu kirim ke WhatsApp.">Salin</button>
+                </div>
+                <div class="docs-cmd-row">
+                  <div>
+                    <div class="docs-cmd-title">Lanjutkan Sesi Setelah Timeout / Retry Node Gagal</div>
+                    <code>Cek status automation terakhir, ulang dari node 2 dan lanjutkan sampai selesai.</code>
+                  </div>
+                  <button class="btn btn-xs btn-soft" type="button" data-copy-cmd="Cek status automation terakhir, ulang dari node 2 dan lanjutkan sampai selesai.">Salin</button>
+                </div>
+                <div class="docs-cmd-row">
+                  <div>
+                    <div class="docs-cmd-title">Cek Koneksi MCP, Browser, &amp; Buat Dokumen Office</div>
+                    <code>Cek status koneksi XiaoDesk dan Ego Lite, lalu buatkan rekap Excel atau Word pakai OfficeCLI dan kirim ke WhatsApp.</code>
+                  </div>
+                  <button class="btn btn-xs btn-soft" type="button" data-copy-cmd="Cek status koneksi XiaoDesk dan Ego Lite, lalu buatkan rekap Excel atau Word pakai OfficeCLI dan kirim ke WhatsApp.">Salin</button>
+                </div>
+              </div>
+              <p class="muted" style="font-size:11px;margin-top:10px;">Tips: jika proses berjalan melenceng, tekan tombol <strong>Esc 2&times;</strong> cepat di keyboard atau klik <strong>Stop Darurat</strong> di pojok kiri bawah.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Run Detail & In-Place Retry from Node -->
+  <div class="modal hidden" id="run-detail-modal">
+    <div class="modal-card" style="width:680px;max-height:86vh;overflow-y:auto;">
+      <div class="card-head">
+        <div>
+          <h3 id="rd-title">Detail Eksekusi</h3>
+          <div class="muted" id="rd-meta" style="font-size:11.5px;margin-top:2px;"></div>
+        </div>
+        <button class="btn btn-xs btn-soft" id="btn-rd-close">Tutup</button>
+      </div>
+      <div id="rd-banner" class="hidden" style="margin-bottom:10px;"></div>
+      <div class="row-gap" style="margin-bottom:12px;">
+        <button class="btn btn-sm btn-primary" id="btn-rd-resume">Ulang dari Node Gagal</button>
+        <button class="btn btn-sm btn-soft" id="btn-rd-trace">Lacak ID</button>
+        <span class="muted" style="font-size:11.5px;">Meng-upgrade riwayat <code>run_id</code> ini (tanpa duplikat).</span>
+      </div>
+      <div id="rd-steps" class="stack"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Detail Baris Log (Memori & Log) -->
+  <div class="modal hidden" id="log-detail-modal">
+    <div class="modal-card" style="width:660px;max-height:85vh;overflow-y:auto;">
+      <div class="card-head">
+        <div>
+          <h3 id="ld-title">Detail Log</h3>
+          <div class="muted" id="ld-meta" style="font-size:11.5px;margin-top:2px;"></div>
+        </div>
+        <div class="row-gap">
+          <button class="btn btn-xs btn-soft" id="btn-ld-copy" type="button">Salin Detail</button>
+          <button class="btn btn-xs btn-soft" id="btn-ld-close" type="button">Tutup</button>
+        </div>
+      </div>
+      <pre class="code-box" id="ld-body" style="max-height:360px;"></pre>
+      <div id="ld-trace-wrap" class="hidden" style="margin-top:10px;">
+        <h4 style="font-size:12px;margin:0 0 6px;">Keterkaitan ID (Trace)</h4>
+        <pre class="code-box" id="ld-trace-body" style="max-height:220px;"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Quick Document Generator -->
+  <div class="modal hidden" id="doc-modal">
+    <div class="modal-card">
+      <div class="card-head">
+        <h3>Buat Dokumen Cepat</h3>
+        <button class="btn btn-xs btn-soft" id="btn-doc-cancel">Tutup</button>
+      </div>
+      <label class="field-lbl">Pilih Slash Skill</label>
+      <select class="input" id="doc-skill">
+        <option value="/pdf">/pdf — PDF</option>
+        <option value="/docx">/docx — Word (.docx)</option>
+        <option value="/xlsx">/xlsx — Excel (.xlsx)</option>
+        <option value="/pptx">/pptx — PowerPoint (.pptx)</option>
+        <option value="/md">/md — Markdown (.md)</option>
+        <option value="/txt">/txt — Teks (.txt)</option>
+      </select>
+      <label class="field-lbl">Judul</label>
+      <input class="input" id="doc-title" placeholder="Laporan Rapat Mingguan" />
+      <label class="field-lbl">Konten (Markdown / tabel / CSV untuk Excel)</label>
+      <textarea class="input" id="doc-content" rows="6" placeholder="# Ringkasan&#10;- Poin 1&#10;- Poin 2"></textarea>
+      <button class="btn btn-primary btn-block" id="btn-doc-submit" style="margin-top:12px;">Buat &amp; Simpan ke Output</button>
+    </div>
+  </div>
+
+  <!-- Refined startup splash overlay (auto-dismisses fast once dashboard ready) -->
+  <div class="boot-splash" id="boot-splash" aria-live="polite">
+    <div class="boot-card">
+      <div class="boot-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="4" width="16" height="16" rx="4"/>
+          <circle cx="12" cy="12" r="3" fill="#A78BFA" stroke="#A78BFA"/>
+        </svg>
+      </div>
+      <div class="boot-title">XiaoDesk Desktop</div>
+      <div class="boot-sub" id="boot-sub">Menyiapkan Worker, MCP &amp; WhatsApp...</div>
+      <div class="boot-bar"><div class="boot-bar-fill"></div></div>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toast-stack" aria-live="polite" aria-relevant="additions text"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

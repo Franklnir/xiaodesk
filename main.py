@@ -11,11 +11,17 @@ import sys
 from pathlib import Path
 from typing import Any
 
-# Ensure UTF-8 streams on Windows consoles and stdio JSON-RPC framing.
+# Ensure UTF-8 streams on Windows consoles, pythonw.exe (where stdio is None), and stdio JSON-RPC framing.
 os.environ.setdefault("PYTHONUTF8", "1")
 os.environ.setdefault("PYTHONIOENCODING", "utf-8")
-for _stream in (sys.stdin, sys.stdout, sys.stderr):
-    if _stream is not None and hasattr(_stream, "reconfigure"):
+for _stream_name in ("stdin", "stdout", "stderr"):
+    _stream = getattr(sys, _stream_name, None)
+    if _stream is None and _stream_name in ("stdout", "stderr"):
+        try:
+            setattr(sys, _stream_name, open(os.devnull, "w", encoding="utf-8"))
+        except Exception:
+            pass
+    elif _stream is not None and hasattr(_stream, "reconfigure"):
         try:
             _stream.reconfigure(encoding="utf-8", errors="replace")
         except Exception:
@@ -49,6 +55,7 @@ _DELETE_ALIASES = frozenset(
 )
 _KNOWN_COMMANDS = (
     "start",
+    "worker",
     "delete",
     "delete-mcp",
     "clear-mcp",
@@ -58,6 +65,7 @@ _KNOWN_COMMANDS = (
     "update",
     "status",
     "gui",
+    "app",
     "open",
     "logs",
     "history",
@@ -158,8 +166,22 @@ def print_status(server: McpServer, endpoint: str, source: str, config_path: Pat
     else:
         print("Mode start  : Akan membuka GUI untuk memasukkan MCP Endpoint")
     print(f"Tool aktif  : {len(server.tools)} tool ({len(server.namespace_counts())} namespace)")
+    from src.desktop_app.worker import get_worker_status, resolve_worker_data_dir
+
+    ws = get_worker_status(resolve_worker_data_dir(config))
+    if ws.get("running"):
+        mcp_st = (ws.get("mcp_bridge") or {}).get("state", "?")
+        wa_st = (ws.get("wa") or {}).get("status", "?")
+        print(f"Worker      : AKTIF (PID {ws.get('pid')}, uptime {ws.get('uptime_sec', 0)}s)")
+        print(f"  - URL     : {ws.get('url', '')}")
+        print(f"  - MCP     : {mcp_st} ({ws.get('total_tools', len(server.tools))} tools)")
+        print(f"  - WA      : {wa_st}")
+    else:
+        print("Worker      : BELUM AKTIF (otomatis menyala saat membuka XiaoDesk Desktop / 'xiaodesk worker start')")
     print("\nPerintah cepat:")
-    print("  xiaodesk start       - Jalankan (GUI jika belum ada MCP, terminal jika sudah ada)")
+    print("  xiaodesk app         - Buka Aplikasi Desktop Studio (otomatis attach ke Worker)")
+    print("  xiaodesk worker      - Kelola Worker latar belakang (start|stop|status|restart)")
+    print("  xiaodesk start       - Nyalakan Worker latar belakang (atau --headless untuk terminal langsung)")
     print("  xiaodesk web         - Buka Dashboard Web lokal (Output, Riwayat, Log & Salin)")
     print("  xiaodesk open        - Buka folder Documents\\XiaoDesk (output|vault|logs)")
     print("  xiaodesk logs        - Lihat log terbaru (tambah --copy untuk salin)")
@@ -268,13 +290,68 @@ def run_history_command(config: dict[str, Any], *, copy: bool = False) -> int:
 
 
 def run_delete_mcp(config_path: Path, config: dict[str, Any], env_path: Path) -> int:
+    from src.desktop_app.worker import get_live_worker, resolve_worker_data_dir, worker_api_call
+
+    live = get_live_worker(resolve_worker_data_dir(config))
+    same_cfg = False
+    if live is not None and live.get("config_path"):
+        try:
+            same_cfg = Path(str(live["config_path"])).resolve() == Path(config_path).resolve()
+        except Exception:
+            same_cfg = False
+    if live is not None and same_cfg:
+        try:
+            worker_api_call(live, "POST", "/api/settings/delete-mcp", {"confirm": True}, timeout=5.0)
+            print(f"[OK] MCP Endpoint di Worker aktif (PID {live.get('pid')}) ikut dihentikan & disinkronkan.")
+        except Exception:
+            pass
     cleared = clear_saved_mcp_endpoint(config_path, config, env_path=env_path)
     if cleared:
         print(f"[OK] MCP Endpoint berhasil dihapus dari: {', '.join(cleared)}")
     else:
         print("[INFO] Tidak ada MCP Endpoint tersimpan yang perlu dihapus.")
-    print("Jalankan 'xiaodesk start' untuk membuka GUI dan memasukkan MCP baru.")
+    print("Buka 'XiaoDesk Desktop' atau jalankan 'xiaodesk start' untuk memasukkan MCP baru.")
     return 0
+
+
+def run_worker_command(config_path: Path, config: dict[str, Any], action: str = "start") -> int:
+    from src.desktop_app.worker import (
+        ensure_worker_running,
+        get_worker_status,
+        resolve_worker_data_dir,
+        run_worker_daemon,
+        stop_worker,
+    )
+
+    act = (action or "start").strip().lower()
+    data_dir = resolve_worker_data_dir(config)
+    if act == "run":
+        return run_worker_daemon(config_path, config=config)
+    if act == "status":
+        st = get_worker_status(data_dir)
+        print(json.dumps(st, indent=2, ensure_ascii=False))
+        return 0 if st.get("running") else 1
+    if act == "stop":
+        ok, msg = stop_worker(data_dir)
+        print(f"[{'OK' if ok else 'INFO'}] {msg}")
+        return 0
+    if act == "restart":
+        stop_worker(data_dir)
+        info = ensure_worker_running(config_path, config)
+        st = get_worker_status(data_dir)
+        print(f"[OK] Worker di-restart (PID {info.get('pid')}) -> {info.get('url')}")
+        print(f"     MCP: {(st.get('mcp_bridge') or {}).get('state', '?')} | WA: {(st.get('wa') or {}).get('status', '?')} | Tools: {st.get('total_tools', '?')}")
+        return 0
+    if act == "start":
+        info = ensure_worker_running(config_path, config)
+        st = get_worker_status(data_dir)
+        print(f"[OK] XiaoDesk Worker aktif di latar belakang (PID {info.get('pid')})")
+        print(f"     URL : {info.get('url')}")
+        print(f"     MCP : {(st.get('mcp_bridge') or {}).get('state', '?')} | WA: {(st.get('wa') or {}).get('status', '?')} | Tools: {st.get('total_tools', '?')}")
+        print("     Tip : Jendela XiaoDesk Desktop & Terminal kini berbagi Worker yang sama tanpa saling mematikan.")
+        return 0
+    print(f"[ERROR] Aksi worker '{action}' tidak dikenal. Pilih: start | stop | status | restart")
+    return 2
 
 
 def run_update(root: Path, *, upgrade_deps: bool = True) -> int:
@@ -309,12 +386,23 @@ def run_update(root: Path, *, upgrade_deps: bool = True) -> int:
 
 def _run_terminal_bridge(server: McpServer, endpoint: str, config: dict[str, Any], source: str) -> int:
     from src.bridge.ws_bridge import mask_endpoint_url, run_websocket_bridge
+    from src.utils.bridge_lock import acquire_bridge_lock, release_bridge_lock
+
+    hub = ensure_user_hub(config)
+    data_dir = hub["home"] / "Data"
+    acquired, holder = acquire_bridge_lock(data_dir, owner="cli")
+    if not acquired:
+        owner = holder.get("owner", "desktop")
+        pid = holder.get("pid", "?")
+        print(f"[INFO] Bridge XiaoZhi sudah aktif di '{owner}' (PID {pid}).")
+        print("       Tidak perlu menjalankan dua terminal — tutup aplikasi lain dulu bila ingin pindah ke terminal.")
+        return 0
 
     print(f"{SystemConstants.APP_DISPLAY_NAME} v{SystemConstants.APP_VERSION}")
     print(f"MCP Endpoint : {mask_endpoint_url(endpoint)} (sumber: {source})")
     print(f"Tool aktif   : {len(server.tools)} tool ({len(server.namespace_counts())} namespace)")
     print("Mode         : Terminal (tanpa GUI). Tekan Ctrl+C untuk berhenti.")
-    print("Tip          : Gunakan 'xiaodesk delete' untuk menghapus MCP agar GUI muncul lagi.\n")
+    print("Tip          : Sekarang Anda juga bisa membuka ikon 'XiaoDesk Desktop' tanpa terminal.\n")
     try:
         asyncio.run(
             run_websocket_bridge(
@@ -326,6 +414,8 @@ def _run_terminal_bridge(server: McpServer, endpoint: str, config: dict[str, Any
         )
     except KeyboardInterrupt:
         logger.info("Stopped by user.")
+    finally:
+        release_bridge_lock(data_dir)
     return 0
 
 
@@ -337,7 +427,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
         "command",
         nargs="?",
         choices=_KNOWN_COMMANDS,
-        help="Perintah: start | web | open | logs | history | delete | update | status | gui | doctor | list-tools | stdio",
+        help="Perintah: app | start | web | open | logs | history | delete | update | status | gui | doctor | list-tools | stdio",
     )
     parser.add_argument(
         "target",
@@ -413,6 +503,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="With 'web': do not open browser automatically",
     )
+    parser.add_argument(
+        "--browser",
+        action="store_true",
+        help="With 'app': buka XiaoDesk Desktop Studio di tab browser lokal (tanpa jendela PyWebView)",
+    )
     return parser
 
 
@@ -440,6 +535,18 @@ def main(argv: list[str] | None = None) -> int:
             config = load_config(example_cfg)
     setup_logging(str(config.get("log_level") or "INFO"))
 
+    if not is_supported_os() and cmd in ("worker", "app"):
+        logger.error("%s", UNSUPPORTED_OS_MSG)
+        return 2
+
+    if cmd == "worker":
+        return run_worker_command(args.config, config, args.target or "start")
+
+    if cmd == "app":
+        from src.desktop_app.app_shell import launch_desktop_app
+
+        return launch_desktop_app(args.config, config=config, browser_only=bool(args.browser))
+
     server = McpServer(config=config)
     server.register_tools()
     endpoint, source = detect_endpoint_source(args.endpoint, config, env_path=env_path)
@@ -454,7 +561,6 @@ def main(argv: list[str] | None = None) -> int:
     if not is_supported_os():
         logger.error("%s", UNSUPPORTED_OS_MSG)
         return 2
-
     if cmd == "open":
         return run_open_command(config, args.target or "home")
     if cmd == "logs":
@@ -488,10 +594,11 @@ def main(argv: list[str] | None = None) -> int:
 
     # Smart start behavior:
     # - Force GUI when explicitly requested (--gui or 'gui' subcommand).
-    # - Otherwise, if MCP endpoint is already configured, run directly in terminal (no GUI).
+    # - Otherwise, if MCP endpoint is already configured, ensure the shared Background Worker is running
+    #   (never spawns a competing duplicate MCP/WA bridge alongside XiaoDesk Desktop!).
     # - If MCP endpoint is empty, launch GUI so user can paste & verify it.
     if not args.gui and cmd != "gui" and endpoint:
-        return _run_terminal_bridge(server, endpoint, config, source)
+        return run_worker_command(args.config, config, "start")
 
     if not endpoint:
         logger.info("Belum ada MCP Endpoint tersimpan — membuka GUI...")

@@ -1227,13 +1227,35 @@ class XiaoVoxGuiApp:
                 self.root.after_cancel(self._poll_id)
             except Exception:
                 pass
-        self.indicator.stop()
-        self._dashboard.stop()
-        self._worker.stop(wait=False)
-        self.root.destroy()
-        # Drop tk.Variable refs on the main thread so GC never finalizes them in worker threads.
-        self.endpoint_var = None  # type: ignore[assignment]
-        self.auto_connect_var = None  # type: ignore[assignment]
+            self._poll_id = None
+        try:
+            self.indicator.stop()
+        except Exception:
+            pass
+        try:
+            self._dashboard.stop()
+        except Exception:
+            pass
+        self._worker.stop(wait=True)
+        try:
+            if self.root is not None:
+                self.root.update_idletasks()
+                self.root.destroy()
+        except Exception:
+            pass
+        # Drop ALL tk/Tcl widget and Variable refs on the main thread so GC never finalizes them in worker threads.
+        for attr, val in list(self.__dict__.items()):
+            if isinstance(val, (tk.Misc, tk.Variable)):
+                setattr(self, attr, None)
+        self.root = None  # type: ignore[assignment]
+        try:
+            if getattr(tk, "_default_root", None) is not None:
+                tk._default_root = None
+        except Exception:
+            pass
+        import gc
+        gc.collect()
+        gc.collect()
 
     def run(self) -> int:
         self.root.mainloop()

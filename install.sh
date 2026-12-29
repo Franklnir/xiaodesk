@@ -5,7 +5,7 @@ APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$APP_DIR"
 
 if [[ "$(uname -s)" != "Darwin" ]]; then
-  echo "[ERROR] install.sh ini khusus untuk macOS. Di Windows gunakan install.bat."
+  echo "[ERROR] install.sh ini khusus untuk macOS. Di Windows gunakan install.bat atau install.ps1."
   echo "        Linux tidak didukung karena tidak tersedia Ego Lite."
   exit 2
 fi
@@ -16,26 +16,36 @@ if ! command -v python3 >/dev/null 2>&1; then
 fi
 
 if [[ ! -x ".venv/bin/python" ]]; then
-  echo "[1/4] Membuat virtual environment .venv..."
+  echo "[1/5] Membuat virtual environment .venv..."
   python3 -m venv .venv
 else
-  echo "[1/4] Virtual environment .venv sudah ada."
+  echo "[1/5] Virtual environment .venv sudah ada."
 fi
 
-echo "[2/4] Menginstal dependensi inti ringan (4 paket)..."
-".venv/bin/python" -m pip install --upgrade pip
+echo "[2/5] Menginstal dependensi inti & Desktop Studio..."
+".venv/bin/python" -m pip install --upgrade pip >/dev/null 2>&1 || true
 ".venv/bin/pip" install -r requirements.txt
+if [[ -f "requirements-desktop.txt" ]]; then
+  ".venv/bin/pip" install -r requirements-desktop.txt || echo "[WARN] Sebagian dependensi Desktop dilewati."
+fi
+
+if command -v node >/dev/null 2>&1 && [[ -f "src/desktop_app/wa_bridge/package.json" ]]; then
+  echo "[3/5] Menyiapkan bridge WhatsApp lokal (Node.js)..."
+  (cd "src/desktop_app/wa_bridge" && npm install --no-audit --no-fund --omit=dev) || true
+else
+  echo "[3/5] Node.js tidak ditemukan — bridge WhatsApp dilewati (opsional)."
+fi
 
 if [[ ! -f "config.json" && -f "config.example.json" ]]; then
-  echo "[3/4] Membuat config.json dari config.example.json..."
+  echo "[4/5] Membuat config.json dari config.example.json..."
   cp "config.example.json" "config.json"
 else
-  echo "[3/4] config.json sudah ada, dilewati."
+  echo "[4/5] config.json sudah ada, dilewati."
 fi
 
 BIN_DIR="$HOME/.local/bin"
 mkdir -p "$BIN_DIR"
-echo "[4/4] Memasang perintah global 'xiaodesk' di $BIN_DIR/xiaodesk..."
+echo "[5/5] Memasang perintah global 'xiaodesk' di $BIN_DIR/xiaodesk..."
 cat > "$BIN_DIR/xiaodesk" <<EOF
 #!/usr/bin/env bash
 export PYTHONUTF8=1
@@ -68,6 +78,7 @@ fi
 
 echo ""
 echo "[SELESAI] Buka terminal baru lalu jalankan:"
+echo "  xiaodesk app     (buka Desktop Studio)"
 echo "  xiaodesk start   (buka GUI saat pertama kali, terminal setelah MCP tersimpan)"
 echo "  xiaodesk web     (buka dashboard lokal: File Buatan, Riwayat, & Log)"
 echo "  xiaodesk open    (buka folder Documents/XiaoDesk)"

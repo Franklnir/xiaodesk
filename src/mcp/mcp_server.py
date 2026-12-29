@@ -29,6 +29,7 @@ ALL_NAMESPACES = (
     "skills",
     "memory",
     "xiaodesk",
+    "automation",
     "ego",
     "cli_anything",
 )
@@ -65,7 +66,13 @@ def _is_valid_request_id(request_id: Any) -> bool:
 class McpServer:
     """Minimal MCP server exposing only PC-control tool namespaces."""
 
-    def __init__(self, config: dict[str, Any] | None = None):
+    def __init__(
+        self,
+        config: dict[str, Any] | None = None,
+        *,
+        automation_runtime_provider: Callable[[], tuple[Any, Any, Any]] | None = None,
+        pinned_log_dir: Path | None = None,
+    ):
         self.config = config or {}
         self.tools: list[McpTool] = []
         self._send_callback: SendCallback | None = None
@@ -74,8 +81,10 @@ class McpServer:
         self._memory_vault: Any = None
         self._skill_memory: Any = None
         self._dashboard_handle: Any = None
-        self._log_dir: Path | None = None
+        self._pinned_log_dir: Path | None = Path(pinned_log_dir).resolve() if pinned_log_dir is not None else None
+        self._log_dir: Path | None = self._pinned_log_dir
         self._session_direct_tool_calls = 0
+        self._automation_runtime_provider = automation_runtime_provider
 
     def set_send_callback(self, callback: SendCallback | None) -> None:
         self._send_callback = callback
@@ -130,7 +139,10 @@ class McpServer:
 
         from src.utils.user_hub import ensure_user_hub, resolve_log_dir, resolve_output_dir, resolve_vault_dir
 
-        if "memory" in enabled:
+        if self._pinned_log_dir is not None:
+            self._pinned_log_dir.mkdir(parents=True, exist_ok=True)
+            self._log_dir = self._pinned_log_dir
+        elif "memory" in enabled:
             hub = ensure_user_hub(self.config)
             self._log_dir = hub["logs"]
         elif any(str(self.config.get(k) or "").strip() for k in ("home_dir", "log_dir")):
@@ -162,10 +174,23 @@ class McpServer:
             if is_browser_agent_supported():
                 from src.mcp.tools.ego import register_ego_tools
 
+                cred_resolver = None
+                if self._automation_runtime_provider is not None:
+                    def _resolve_node_cred(nd_id: str = "", email: str = "") -> dict[str, Any] | None:
+                        try:
+                            db, _, _ = self._automation_runtime_provider()
+                            if db is not None and hasattr(db, "resolve_node_credential"):
+                                return db.resolve_node_credential(nd_id=nd_id, email=email)
+                        except Exception:
+                            return None
+                        return None
+                    cred_resolver = _resolve_node_cred
+
                 register_ego_tools(
                     staged.append,
                     memory_service=skill_memory,
                     output_dir=resolve_output_dir(self.config),
+                    node_credential_resolver=cred_resolver,
                 )
             else:
                 logger.warning("Skipping ego.*: %s", get_ego_unsupported_reason())
@@ -189,6 +214,15 @@ class McpServer:
                 output_dir=resolve_output_dir(self.config),
                 skill_memory=skill_memory,
                 agent_orchestrator=self._agent_orchestrator,
+            )
+
+        if "automation" in enabled:
+            from src.mcp.tools.automation import register_automation_tools
+
+            register_automation_tools(
+                staged.append,
+                config=self.config,
+                runtime_provider=self._automation_runtime_provider,
             )
 
         if "xiaodesk" in enabled:
@@ -382,14 +416,36 @@ class McpServer:
         parsed = json.loads(raw_result)
         failure = self._extract_failure_summary(parsed)
         summary = self._build_tool_summary(tool_name, arguments, parsed)
+        from src.mcp.tools.memory.service import redact_secrets
+
+        args_preview = redact_secrets(json.dumps(arguments, ensure_ascii=False))[:600]
+        res_text = ""
+        if isinstance(parsed, dict) and isinstance(parsed.get("content"), list) and parsed["content"]:
+            res_text = str(parsed["content"][0].get("text") or "")
+        result_preview = redact_secrets(res_text)[:900]
         if failure:
             logger.warning("tool %s failed (%dms): %s", tool_name, duration_ms, failure)
             record_tool_call(tool_name, success=False, duration_ms=duration_ms, error=failure, summary=summary, log_dir=self._log_dir)
-            self._emit_event("tool_call", {"tool": tool_name, "success": False, "duration_ms": duration_ms, "error": failure})
+            self._emit_event("tool_call", {
+                "tool": tool_name,
+                "success": False,
+                "duration_ms": duration_ms,
+                "error": failure,
+                "summary": summary,
+                "arguments_preview": args_preview,
+                "result_preview": result_preview,
+            })
         else:
             logger.info("tool %s ok (%dms)", tool_name, duration_ms)
             record_tool_call(tool_name, success=True, duration_ms=duration_ms, summary=summary, log_dir=self._log_dir)
-            self._emit_event("tool_call", {"tool": tool_name, "success": True, "duration_ms": duration_ms})
+            self._emit_event("tool_call", {
+                "tool": tool_name,
+                "success": True,
+                "duration_ms": duration_ms,
+                "summary": summary,
+                "arguments_preview": args_preview,
+                "result_preview": result_preview,
+            })
 
         if self._memory_vault is not None:
             try:

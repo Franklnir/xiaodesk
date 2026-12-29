@@ -5,24 +5,26 @@
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS-blue.svg)](#instalasi-super-mudah)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](https://www.python.org/downloads/)
 
-**XiaoDesk** adalah **MCP PC-Control Bridge super ringan** agar perangkat **Xiaozhi ESP32** bisa mengontrol PC **Windows** dan **macOS** kamu — lengkap dengan kontrol browser berbasis DOM/JS penuh (**Ego Lite**), **GUI ringan bawaan Python**, **Vault Memori ala Obsidian**, **auto-learning "jangan diulang"**, dan **Dashboard Web lokal** tanpa dependensi berat.
+**XiaoDesk** adalah **MCP PC-Control Bridge & Desktop Studio** agar perangkat/agen **Xiaozhi AI (`xiaozhi.me`)** bisa mengontrol PC **Windows** dan **macOS** kamu secara lengkap — dengan **99 MCP tools di 11 namespace**, kontrol browser berbasis DOM/JS penuh (**Ego Lite**), **Automation DAG per-node** (lengkap dengan akun Gmail & password tersembunyi **DPAPI**), pembersih popup/notifikasi browser (`ego.dismiss_notifications`), pembuat dokumen **Word/Excel/PowerPoint (OfficeCLI)** & PDF, pengiriman laporan rapi ke **WhatsApp Output-Only**, serta **Background Worker** agar MCP & WhatsApp tetap terhubung walau jendela aplikasi ditutup.
 
-> **Fokus Platform:** Hanya **Windows** dan **macOS** (keduanya mendukung penuh **Ego Lite**). **Linux tidak didukung** agar instalasi tetap seragam, sederhana, dan bebas kerumitan distro/`sudo`.
+> **Fokus Platform:** **Windows** dan **macOS** (mendukung **Ego Lite**). **Linux tidak didukung** agar instalasi tetap seragam dan sederhana.
 
 ---
 
-## Fitur Utama
+## Fitur Utama XiaoDesk Desktop Studio
 
-- **Kontrol PC & Desktop (`desktop.*`, `self.application.*`, `self.audio_speaker.*`)**: mouse, keyboard, manajemen jendela, Windows UIA, buka/tutup aplikasi, dan volume speaker (Windows `pycaw` / macOS `osascript` bawaan).
-- **Kontrol Browser Penuh (`ego.*` + `ego.inspect_dom`)**: mengontrol **Ego Lite** dengan inspeksi DOM/HTML/JS mendalam — termasuk tombol ikon SVG kecil, elemen `onclick` kustom, **open Shadow DOM**, same-origin `iframe`, dan pagination snapshot agar tidak ada tombol yang terpotong.
-- **Memori Ala Obsidian & Auto-Learning (`memory.*`, `skills.*`)**: mencatat tanggal/jam, riwayat harian, kebiasaan aplikasi/website/file, rapor keberhasilan skill, serta **peringatan otomatis *"jangan diulang"*** saat pola yang sama gagal ≥2× berturut-turut.
-- **Rumah Data Terpusat (`Documents/XiaoDesk/`)**: semua file aman saat `update` atau pindah folder aplikasi:
-  - `Output/` (`PDF/`, `Excel/`, `Audit/`, `Docs/`, `Lainnya/`) — file buatan Xiaozhi otomatis terindeks & mudah ditemukan.
-  - `Riwayat/` — vault Markdown kompatibel **Obsidian** (`_INDEX.md`, `daily/`, `sessions/`, `browser/`, `files/`, `profile/HABITS.md`, `lessons/AUTO_LESSONS.md`, `notes/`).
-  - `Log/` — `tool_calls.jsonl` (token & password otomatis disamarkan menjadi `***`).
-- **Info & Navigasi Mandiri (`xiaodesk.*`)**: `xiaodesk.help`, `xiaodesk.status`, dan `xiaodesk.open_panel` agar Xiaozhi tahu semua perintah XiaoDesk serta bisa langsung membukakan Dashboard Web / folder `Output` / `Riwayat` / `Log` / GUI. **Tidak ada tool hapus MCP** — dan `xiaodesk delete` serta `config.json`/`.env` XiaoDesk dilindungi dari AI.
-- **Dashboard Web Lokal (`xiaodesk web`)**: 0 dependensi tambahan (`http.server`, hanya `127.0.0.1`), 4 tab: **File Buatan**, **Riwayat & Catatan**, **Log Aktivitas (+ Salin Log)**, dan **Kebiasaan & Pelajaran**.
-- **GUI Pintar (`tkinter`)**: animasi loading spinner, **ceklis hijau hanya jika koneksi WebSocket benar-benar terverifikasi**, silang merah + sorot merah jika gagal, tombol **Hapus MCP**, **Dashboard**, **Buka Folder**, **Salin Log**, dan **Pengaturan Tool**.
+- **Tinggal Buka Aplikasinya — Langsung Aktif (Background Worker + System Tray):** klik ganda ikon **XiaoDesk Desktop** (`XiaoDesk Desktop.lnk` / `app.bat`), Background Worker otomatis menyala, menyambungkan **MCP Bridge**, menjaga koneksi **WhatsApp** tetap aktif walau jendela diminimize/tutup, dan menyinkronkan profil **Google Chrome/Edge → Ego Lite** di latar belakang.
+- **Automation Alur Node Visual (`automation.*`, 9 tools):**
+  - Rancang alur kerja DAG interaktif dengan 5 tipe node (`Browser / URL`, `Folder / File`, `Prompt AI`, `Slash Skill`, `WhatsApp Output`) + panah bersyarat (`always`, `contains`, `not_contains`).
+  - **Kredensial Per-Node Tersembunyi (DPAPI):** khusus node **Browser / URL**, Anda bisa menyimpan **Akun Gmail/Email + Password Tersembunyi** (dienkripsi **Windows DPAPI**, tidak pernah ditampilkan di UI/log/AI). Jika sesi login habis, AI memanggil `ego.secure_login` untuk memilih akun & mengisi password aman secara mandiri.
+  - **Patuh Space Ego Lite & Self-Heal:** mengunci node ke `Space` tertentu agar XiaoZhi tidak membuat tab/space acak, mendeteksi timeout/retry otomatis, dan mendukung lompat node bila dikonfirmasi pengguna.
+- **Kontrol Browser Penuh + Pembersih Popup (`ego.*`, 31 tools):**
+  - Inspeksi DOM/HTML mendalam (`ego.inspect_dom`), navigasi pintar dengan *tab reuse*, upload/download file, serta **`ego.dismiss_notifications`** untuk menutup dialog JS (`alert`/`confirm`), notifikasi izin browser bawaan, cookie banner, banner unduh app, dan overlay pengganggu (tanpa menyentuh CAPTCHA/Login).
+- **Dokumen Profesional OfficeCLI & Pembaca PDF (`dev.*`, 8 tools):**
+  - `dev.office_cli` terintegrasi **`iOfficeAI/OfficeCLI`** (dengan fallback `python-docx`/`openpyxl`/`python-pptx`) untuk membuat `.docx`, `.xlsx` (beserta formula), dan `.pptx` tervalidasi; serta `dev.read_document` untuk membaca PDF/PPTX/DOCX/XLSX per halaman/slide/bab.
+- **WhatsApp Output-Only & Laporan Siap Saji:** pair 1 nomor lewat **QR Code** atau **Pairing Code 8 digit** (Baileys lokal), mengirim ringkasan terformat rapi & lampiran file setelah semua node terverifikasi selesai.
+- **Kontrol PC & Desktop (`desktop.*`, `self.application.*`, `self.audio_speaker.*`):** mouse, keyboard, fokus/ukuran jendela, Windows UIA, buka aplikasi, dan kontrol volume speaker.
+- **Memori Obsidian, Log Percakapan, & Tab Dokumentasi Live:** lacak transaksi dengan `req_id` / `run_id`, pantau transkrip *XiaoZhi ↔ XiaoDesk* secara real-time, plus tab **Dokumentasi** bawaan aplikasi untuk mengecek status koneksi MCP, Browser Ego Lite, WhatsApp, dan OfficeCLI.
 
 ---
 
@@ -31,14 +33,21 @@
 ### Prasyarat
 - **Python 3.10+** — https://www.python.org/downloads/
 - **Ego Lite** (untuk kontrol browser `ego.*`) — https://lite.ego.app/download
+- **Node.js LTS** *(opsional, untuk WhatsApp Output)* — https://nodejs.org/
 
-### Windows
+### Cara 1 — Windows 1 Baris (Otomatis dari GitHub)
+Buka **PowerShell**, lalu jalankan:
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/Franklnir/xiaodesk/main/install.ps1 | iex"
+```
+
+### Cara 2 — Windows (Clone Manual + `install.bat`)
 ```powershell
 git clone https://github.com/Franklnir/xiaodesk.git
 cd xiaodesk
 .\install.bat
 ```
-`install.bat` otomatis membuat `.venv`, menginstal dependensi ringan, membuat `config.json` dari `config.example.json`, dan memasang perintah global **`xiaodesk`**. Setelah selesai, buka **terminal baru**.
+`install.bat` otomatis membuat `.venv`, menginstal `requirements.txt` & `requirements-desktop.txt`, menyiapkan `wa_bridge` (jika Node.js terpasang), memasang **OfficeCLI** via `winget`, membuat `config.json`, memasang perintah global `xiaodesk`, membuat shortcut **`XiaoDesk Desktop`** di Desktop & Start Menu, dan **langsung membuka aplikasinya**.
 
 ### macOS
 ```bash
@@ -46,42 +55,67 @@ git clone https://github.com/Franklnir/xiaodesk.git
 cd xiaodesk
 chmod +x install.sh start.sh doctor.sh && ./install.sh
 ```
-`install.sh` otomatis membuat `.venv`, menginstal 4 paket inti ringan, membuat `config.json`, memasang perintah global **`~/.local/bin/xiaodesk`**, dan mengecek kesiapan Ego Lite & `tkinter`.
-- *Tips macOS:* jika memakai Homebrew Python tanpa `tkinter`, jalankan `brew install python-tk`. Untuk kontrol mouse/keyboard (`desktop.*`), izinkan Terminal/Python di **System Settings → Privacy & Security → Accessibility**.
+*Tips macOS:* jika memakai Homebrew Python tanpa `tkinter`, jalankan `brew install python-tk`. Untuk kontrol mouse/keyboard (`desktop.*`), izinkan Terminal/Python di **System Settings → Privacy & Security → Accessibility**.
 
 ---
 
-## Cara Menyambungkan ke Xiaozhi ESP32
+## Cara Aktivasi & Menyambungkan ke Xiaozhi (`xiaozhi.me`)
 
-1. **Ambil MCP Endpoint dari `xiaozhi.me`**:
-   - Masuk ke **https://xiaozhi.me** → pilih perangkat/agen Xiaozhi kamu → **Configure**.
-   - Salin URL **MCP Endpoint**, formatnya seperti:
-     ```text
-     wss://api.xiaozhi.me/mcp/?token=TOKEN_KAMU
-     ```
-   - *(Jaga kerahasiaan URL/token ini — jangan dibagikan atau di-commit ke GitHub!)*
-2. **Jalankan XiaoDesk**:
-   - Ketik **`xiaodesk start`** di terminal baru (atau klik ganda **`start.bat`** di Windows / `./start.sh` di macOS).
-   - Karena belum ada MCP tersimpan, **GUI XiaoDesk otomatis terbuka**.
-3. **Tempel & Verifikasi**:
-   - Tempel URL **MCP Endpoint** ke kolom input (ada tombol **Lihat / Sembunyikan**).
-   - Klik **Simpan & Hubungkan**.
-   - Tunggu sampai indikator berubah menjadi **ceklis hijau** (*Berhasil Terhubung ke Server*). URL otomatis tersimpan aman ke `config.json`.
-4. **Salin Instruksi ke `xiaozhi.me` → Configure**:
-   - Setelah terhubung, kartu hijau **Instruksi Konfigurasi Xiaozhi (xiaozhi.me)** otomatis muncul di GUI.
-   - Klik **Salin Instruksi** → klik **Buka xiaozhi.me** → pilih **Configure** → tempel ke kolom instruksi/karakter Xiaozhi → simpan.
-   - *(Atau salin manual dari kotak di bawah ini.)*
-5. **Selesai! Mode Pintar Aktif**:
-   - Di pemakaian berikutnya, cukup ketik **`xiaodesk start`** — XiaoDesk **langsung berjalan di jendela terminal tanpa membuka GUI** sampai kamu menghapus endpoint dengan **`xiaodesk delete`** (atau tombol **Hapus MCP** di GUI).
+Setelah aplikasi terbuka (lewat ikon **`XiaoDesk Desktop`** atau `xiaodesk app`):
 
-### Teks Instruksi untuk `xiaozhi.me` (Configure)
+1. **Salin MCP Endpoint dari `xiaozhi.me`:**
+   - Masuk ke **https://xiaozhi.me** → pilih perangkat/agen Anda → klik **Configure**.
+   - Salin **MCP Endpoint URL** (format: `wss://api.xiaozhi.me/mcp/?token=TOKEN_KAMU`).
+   - *(Jaga kerahasiaan token Anda — jangan pernah di-commit ke GitHub.)*
+2. **Hubungkan di XiaoDesk:**
+   - Tempel URL Endpoint ke kotak koneksi MCP di **Dashboard** atau **Pengaturan** → klik **Simpan & Hubungkan**.
+   - Tunggu hingga badge berubah menjadi **Terhubung** (hijau) dan daftar tool (`99 tools / 11 namespace`) tampil aktif.
+3. **Wajib Salin Instruksi ke `xiaozhi.me` → Configure:**
+   - Buka tab **Dokumentasi** (atau panel **Instruksi xiaozhi.me** di Pengaturan/Dashboard) → klik **Salin Instruksi XiaoZhi**.
+   - Buka kembali halaman **Configure** di `xiaozhi.me` → tempel teks instruksi ke kolom **Role / System Prompt** → **Simpan**.
+4. **Cek Koneksi Browser & Sistem (Tab Dokumentasi):**
+   - Buka menu **Dokumentasi** → klik **Cek Ulang Status** untuk memastikan keempat komponen siap:
+     - **XiaoZhi MCP Bridge:** *Terhubung*
+     - **Browser Ego Lite:** *Siap / Terpasang* (klik **Buka / Fokus Browser** & **Sinkron Akun Chrome** bila baru pertama kali)
+     - **WhatsApp Output:** *Terhubung* (pair lewat tab **WhatsApp** bila ingin kirim hasil ke WA)
+     - **OfficeCLI & Worker:** *OfficeCLI Siap* + Worker berjalan di latar belakang.
+
+### Teks Instruksi Resmi untuk `xiaozhi.me` (Configure)
+> Anda juga bisa menyalin teks terbaru langsung dari tombol **Salin Instruksi** di dalam aplikasi XiaoDesk agar selalu sinkron dengan versi terbaru.
+
 ```text
-Di awal tugas atau saat diminta melanjutkan pekerjaan, panggil memory.get_recent dulu agar tahu tanggal/waktu, konteks terakhir, kebiasaan user, dan pola gagal yang harus dihindari.
+Di awal tugas atau saat sesi baru tersambung / setelah timeout, WAJIB panggil memory.get_recent dulu agar tahu tanggal/waktu, konteks terakhir, kebiasaan user, dan pola gagal. Jika 'pending_automations' ada sesi yang belum selesai, WAJIB tanyakan ke user: 'Apakah kamu yakin ingin melanjutkan sesi terakhir (...)?' dan panggil automation.resume jika user setuju (jangan diam-diam mengulang dari awal bila sudah ada progres!).
 Sebelum membuka situs atau aplikasi yang disebut user, cek skills.find jika ragu.
-Jika suatu cara gagal, jangan ulangi pola yang sama; gunakan alternatif (mis. ego.inspect_dom untuk tombol kecil di browser).
-Setelah tugas penting selesai, simpan ringkasan & langkah lanjut lewat memory.save_note (folder='sessions'), dan simpan SOP/hasil/kesalahan lewat skills.save (outcome='success'|'fail', failed_approaches='...').
-Jika user bertanya cara buka dashboard/log/settingan, panggil xiaodesk.help atau xiaodesk.open_panel; JANGAN pernah menjalankan xiaodesk delete atau mengubah config.json/.env — minta user melakukannya sendiri.
+Jika suatu cara gagal, jangan ulangi pola yang sama; gunakan alternatif (mis. ego.inspect_dom untuk tombol kecil di browser) — dan panggil automation.retry jika ingin mengulang node yang gagal (self-heal).
+Setelah tugas penting selesai, simpan ringkasan & langkah lanjut lewat memory.save_note (folder='sessions'), dan simpan SOP/hasil/kesalahan lewat skills.save.
+Sebelum & saat menjalankan automation ('jalankan automation 1'), panggil automation.list / automation.run dan WAJIB baca penuh 'prompt' serta 'config' (URL, profil Google, space, skill, path) tiap node agar benar-benar paham tujuan user.
+ORKESTRATOR WAJIB DIPATUHI: automation.run bisa berhenti dengan 'phase'. Jika phase='needs_ai_plan' → PAHAMI DULU node itu lalu WAJIB panggil automation.plan_node(run_id=..., nd_id=..., goal=..., checklist=..., done_when=...). Setelah phase='needs_ai_action' → kerjakan checklist di `space` yang diatur node memakai tangan pintar ego.* (ego.read_text, ego.extract, ego.click, ego.wait_for, ego.upload_file, ego.download, ego.tabs, ego.state, ego.dialog; ego.snapshot/inspect_dom/act bila perlu). JANGAN bikin space baru; bila space lama sempat tertutup, buka lagi dengan nama space yang sama (`strict_space=true`) agar pekerjaan berlanjut rapi.
+Untuk membaca & merangkum dokumen lokal (PDF per halaman/bab/cover, PPTX per slide, DOCX per bab, XLSX per sheet), WAJIB pakai dev.read_document(path=..., mode='outline'|'content'|'search') daripada menulis script sementara. Untuk membuat/mengedit dokumen Word/Excel/PowerPoint profesional (tabel, rumus Excel, layout slide, validasi issues), gunakan dev.office_cli.
+Verifikasi hasil nyata tiap node lewat automation.confirm_node(run_id=..., nd_id=..., verified=true, extracted_data=<hasil nyata>, note=...). Bila verified=true, engine OTOMATIS melanjutkan node berikutnya sampai phase='waiting_wa_report' atau selesai. Secara default berjalan step-by-step; hanya lompat node (mis. Node 1 langsung ke Node 3 atau WhatsApp) lewat automation.jump_node(run_id=..., to_node=..., confirmed_by_user=true) JIKA user memerintahkan atau setelah kamu tawarkan dan user setuju!
+Jika node gagal, timeout, redirect ke halaman LOGIN, CAPTCHA, atau isinya kosong, DILARANG diam dan DILARANG mengirim halaman login/mentahan ke WhatsApp! Bila halaman terhalang popup iklan, cookie banner, dialog JS, atau notifikasi bawaan browser, panggil ego.dismiss_notifications(space=..., page_label=...). Cek sesi dengan ego.session_check(space=..., page_label=...); bila perlu login, panggil ego.secure_login(nd_id=..., url=..., account='label/email', space=..., page_label=...) atau ego.google_login(...) yang otomatis memilih akun Google & mengisi password tersembunyi DPAPI dari Pengaturan Node secara aman (TANPA menampilkan password). Jika muncul OTP/2FA/CAPTCHA atau password salah → minta user menyelesaikan/mengubah di jendela Ego Lite / Pengaturan Node, lalu automation.retry.
+Untuk menyinkronkan/mengimpor akun Google Chrome/Edge ke Ego Lite atau mengecek progresnya, gunakan ego.sync_accounts(mode='refresh'|'import_all'|'status'). Sebelum login ke suatu situs atau saat user menyebut akun Google tertentu, panggil ego.account_for(target=...) / ego.accounts dulu, lalu buka situs dengan ego.open(url=..., account='label atau email') sambil tetap mematuhi `space` node bila sudah ditentukan.
+WhatsApp 'Makanan Siap Saji': DILARANG mengirim bahan mentah/snapshot/kalimat prompt! Saat phase='waiting_wa_report', susun laporan super rapi siap baca (poin-poin jelas, *tebal* satu bintang, sertakan file_id PDF/DOCX/XLSX bila ada lampiran) lalu kirim lewat automation.send_wa(message=..., title=..., file_id=..., run_id=...). DILARANG membuat, mengubah, atau menghapus node automation.
+Jika user bertanya cara buka dashboard/log/settingan, panggil xiaodesk.help atau xiaodesk.open_panel; JANGAN pernah menjalankan xiaodesk delete atau mengubah config.json/.env.
 ```
+
+---
+
+## Panduan Mengatur & Menggunakan Node Automation
+
+1. Buka menu **Automation** di XiaoDesk Desktop → buat workflow baru atau pilih workflow yang ada.
+2. Tambahkan node sesuai kebutuhan:
+   - **`Browser / URL`**: isi URL situs, pilih **Akun Google / Profil Ego Lite**, kunci **Space Ego Lite**, dan isi opsional **Kredensial Login Otomatis (Email + Password Tersembunyi DPAPI)**.
+   - **`Folder / File`**: pilih file/folder dalam Whitelist (`Documents\XiaoDesk`) untuk dibaca AI.
+   - **`Prompt AI`**: beri instruksi ringkas pengolahan data antar node.
+   - **`Slash Skill`**: pilih `/pdf`, `/docx`, `/xlsx`, `/pptx`, `/md`, atau `/txt` untuk menghasilkan dokumen siap kirim.
+   - **`WhatsApp`**: taruh di ujung alur untuk mengirim laporan rapi ke nomor terhubung.
+3. Hubungkan node dengan mengklik port kanan **`●`** lalu klik port kiri **`○`** node tujuan (klik garis panah bila ingin mengatur kondisi lanjut).
+4. Isi **Prompt Singkat** di setiap node (wajib terisi agar dapat disimpan) lalu klik **Simpan**.
+5. Beri perintah ke XiaoZhi, misalnya:
+   - *"Jalankan automation 1 dan kirim laporannya ke WhatsApp."*
+   - *"Dari node 1 langsung lompat ke node 3 lalu kirim ke WhatsApp."*
+   - *"Tutup popup dan notifikasi browser di tab sekarang pakai `ego.dismiss_notifications`."*
+   - *"Ulang automation dari node 2."*
 
 ---
 
@@ -89,47 +123,32 @@ Jika user bertanya cara buka dashboard/log/settingan, panggil xiaodesk.help atau
 
 | Perintah | Fungsi |
 | :--- | :--- |
-| `xiaodesk start` (atau `start.bat` / `./start.sh`) | **Smart start**: buka GUI jika MCP belum diisi; langsung jalan di terminal (tanpa GUI) jika MCP sudah tersimpan |
-| `xiaodesk web` | Buka **Dashboard Web lokal** (`127.0.0.1`, 0 dependensi) untuk cek **File Buatan**, **Riwayat & Catatan**, **Log Aktivitas**, dan **Kebiasaan & Pelajaran** |
-| `xiaodesk open [output\|vault\|logs]` | Buka folder **`Documents/XiaoDesk/`** di File Explorer / Finder |
-| `xiaodesk logs [--copy] [--failed]` | Tampilkan log aktivitas terbaru di terminal (tambah `--copy` untuk langsung salin) |
+| `xiaodesk app` (atau klik ikon **XiaoDesk Desktop**) | Buka **XiaoDesk Desktop Studio** (otomatis menjalankan Background Worker, MCP, WA, & sinkron Ego Lite) |
+| `xiaodesk start` (atau `start.bat` / `./start.sh`) | Jalankan terminal bridge MCP langsung (atau GUI setup bila MCP belum diisi) |
+| `xiaodesk web` | Buka Web Dashboard lokal (`127.0.0.1`) |
+| `xiaodesk open [output\|vault\|logs]` | Buka folder **`Documents/XiaoDesk/`** |
+| `xiaodesk logs [--copy] [--failed]` | Tampilkan log aktivitas terbaru di terminal |
 | `xiaodesk history [--copy]` | Tampilkan ringkasan riwayat & file buatan terbaru |
-| `xiaodesk delete` | Hapus MCP Endpoint tersimpan (`config.json` & `.env`) agar `start` membuka GUI lagi (alias: `delete-mcp`, `clear-mcp`, `hapus-mcp`, `reset-mcp`) |
-| `xiaodesk update` | Update kode (`git pull --ff-only`) & dependensi Python (pakai `--no-deps` untuk lewati pip) |
+| `xiaodesk delete` | Hapus MCP Endpoint tersimpan (`config.json` & `.env`) |
+| `xiaodesk update` | Update kode (`git pull --ff-only`) & dependensi Python |
 | `xiaodesk status` | Cek status MCP (token disamarkan), lokasi folder data, & jumlah tool aktif |
-| `xiaodesk gui` | Paksa buka GUI walaupun MCP sudah tersimpan |
-| `xiaodesk doctor` (atau `doctor.bat` / `./doctor.sh`) | Cek dependensi, Ego Lite, endpoint, & jumlah tool |
-| `xiaodesk list-tools` | Tampilkan semua tool aktif & ukuran JSON `tools/list` |
-| `xiaodesk stdio` | Server MCP stdio standar (`mcp_pipe.py`, Claude, Antigravity, `xiaozhi-esp32-server`) |
-
-> Semua flag lama (`--gui`, `--headless`, `--stdio`, `--doctor`, `--list-tools`, `--endpoint`, `--config`) tetap didukung.
+| `xiaodesk doctor` (atau `doctor.bat` / `./doctor.sh`) | Cek dependensi Python, Ego Lite, OfficeCLI, endpoint, & jumlah tool |
+| `xiaodesk list-tools` | Tampilkan daftar 99 MCP tool aktif & ukuran JSON `tools/list` |
+| `xiaodesk stdio` | Server MCP stdio standar (`mcp_pipe.py`, Claude, Antigravity) |
 
 ---
 
-## Troubleshooting Singkat
+## Keamanan & Privasi
 
-- **`xiaodesk` tidak dikenali di terminal:** tutup lalu buka jendela terminal baru agar `PATH` terbaca.
-- **HTTP 401 / 403 atau koneksi langsung ditutup:** token MCP salah/kedaluwarsa. Salin ulang URL MCP Endpoint dari `xiaozhi.me` → **Configure**, lalu tekan `xiaodesk delete` → `xiaodesk start`.
-- **Ego Lite tidak ditemukan:** unduh dari https://lite.ego.app/download, lalu cek ulang dengan `xiaodesk doctor`.
-- **macOS GUI gagal membuka `tkinter`:** jalankan `brew install python-tk`.
+- **Enkripsi Windows DPAPI:** token MCP, API key BYOK, dan password per-node dienkripsi di level akun Windows dan **tidak pernah dibuka** ke frontend GET, log, atau prompt AI (`ego.secure_login` menyuntikkan secret lewat loopback lokal sekali pakai).
+- **File Sensitif Dikecualikan dari Git:** `config.json`, `.env`, `*.db`, `data/`, `logs/`, dan `node_modules/` otomatis diabaikan oleh `.gitignore`.
+- **Gunakan Secara Beretika:** hanya gunakan pada perangkat, akun, dan situs milikmu atau yang telah diberi izin eksplisit; XiaoDesk tidak melewati CAPTCHA atau OTP/2FA.
 
----
-
-## Penggunaan Beretika & Keamanan
-
-XiaoDesk memberi kemampuan otomasi kuat atas PC dan browser kamu. Harap gunakan secara bertanggung jawab:
-- **Hanya gunakan pada perangkat, akun, file, dan website milikmu sendiri atau yang sudah diberi izin eksplisit.**
-- **Jangan gunakan** untuk melewati kontrol akses, autentikasi, anti-bot/CAPTCHA, atau melanggar *Terms of Service* situs web.
-- **Jaga rahasia token:** jangan bagikan URL `?token=...` ke publik. File `config.json`, `.env`, `data/`, dan `logs/` sudah dikecualikan di `.gitignore`.
-- **Prinsip akses minimal:** matikan tool berhak akses tinggi (mis. `dev.run_command` atau `desktop.lock_screen`) lewat tombol **Pengaturan Tool** di GUI atau `disabled_tools` di `config.json` jika tidak dibutuhkan.
-- **Privasi lokal:** koneksi hanya keluar ke endpoint Xiaozhi milikmu; Dashboard `xiaodesk web` hanya aktif di `127.0.0.1`; token & password otomatis disamarkan (`***`) di log dan catatan vault.
-
-Lihat [SECURITY.md](./SECURITY.md), [CONTRIBUTING.md](./CONTRIBUTING.md), dan [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md) untuk kebijakan lengkap.
+Lihat [SECURITY.md](./SECURITY.md), [CONTRIBUTING.md](./CONTRIBUTING.md), [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md), dan [ARCHITECTURE.md](./ARCHITECTURE.md).
 
 ---
 
-## Arsitektur & Lisensi
+## Lisensi & Kredit
 
-- Lihat [ARCHITECTURE.md](./ARCHITECTURE.md) untuk diagram alir dan perbandingan pemangkasan dari `py-xiaozhi` / `xiaovox`.
-- Dirilis di bawah **[MIT License](./LICENSE)**.
-- Kredit & terima kasih kepada proyek sumber terbuka [**py-xiaozhi**](https://github.com/huangjunsen0406/py-xiaozhi) (Junsen) dan **XiaoVox**.
+Dirilis di bawah **[MIT License](./LICENSE)**.  
+Kredit kepada proyek sumber terbuka [**py-xiaozhi**](https://github.com/huangjunsen0406/py-xiaozhi) dan **XiaoVox**.

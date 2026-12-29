@@ -87,10 +87,56 @@ def register_dev_tools(
             logger.warning("[dev.run_command] 参数或执行异常: %s", exc)
             return _dump({"status": "error", "message": str(exc)})
 
+    async def _search_files(args: dict[str, Any]) -> str:
+        try:
+            return _dump(
+                await svc.search_files(
+                    str(args.get("query") or ""),
+                    path=str(args.get("path") or ""),
+                    content_query=str(args.get("content_query") or ""),
+                    limit=int(args.get("limit", 40) or 40),
+                )
+            )
+        except Exception as exc:
+            return _dump({"status": "error", "message": str(exc)})
+
+    async def _read_document(args: dict[str, Any]) -> str:
+        try:
+            return _dump(
+                await svc.read_document(
+                    str(args.get("path") or ""),
+                    mode=str(args.get("mode") or "outline"),
+                    unit_start=int(args.get("unit_start", 1) or 1),
+                    unit_end=int(args.get("unit_end", 0) or 0),
+                    query=str(args.get("query") or ""),
+                    section_query=str(args.get("section_query") or ""),
+                    max_chars=int(args.get("max_chars", 7000) or 7000),
+                )
+            )
+        except Exception as exc:
+            return _dump({"status": "error", "message": str(exc)})
+
+    async def _office_cli(args: dict[str, Any]) -> str:
+        try:
+            return _dump(
+                await svc.office_cli(
+                    str(args.get("action") or "status"),
+                    path=str(args.get("path") or ""),
+                    output_path=str(args.get("output_path") or ""),
+                    view_mode=str(args.get("view_mode") or "outline"),
+                    commands=args.get("commands") if args.get("commands") is not None else "",
+                    merge_data=args.get("merge_data") if args.get("merge_data") is not None else "",
+                    help_target=str(args.get("help_target") or ""),
+                    auto_close=bool(args.get("auto_close", True)),
+                )
+            )
+        except Exception as exc:
+            return _dump({"status": "error", "message": str(exc)})
+
     tools = [
         McpTool(
             "dev.list_files",
-            "List files in a folder (defaults to Documents/XiaoDesk/Output when path is empty).",
+            "List files and folders in a folder, sorted newest first (modified_at desc). Each entry includes type (file/dir), modified_at, and size for files. Defaults to Documents/XiaoDesk/Output when path is empty.",
             PropertyList(
                 [
                     Property("path", PropertyType.STRING, default_value=""),
@@ -160,6 +206,52 @@ def register_dev_tools(
                 ]
             ),
             _run_command,
+        ),
+        McpTool(
+            "dev.search_files",
+            "Recursively search files AND folders by name/extension ('query', e.g. 'skripsi' or '*.pdf') and/or text inside files ('content_query') across Desktop/Documents/Downloads/Output or a specific safe folder. Results include modified_at and are sorted newest first (modified_at desc). Automatically skips protected system folders and secret files (.env, config.json, cookies, keys).",
+            PropertyList(
+                [
+                    Property("query", PropertyType.STRING, default_value=""),
+                    Property("path", PropertyType.STRING, default_value=""),
+                    Property("content_query", PropertyType.STRING, default_value=""),
+                    Property("limit", PropertyType.INTEGER, default_value=40, min_value=1, max_value=100),
+                ]
+            ),
+            _search_files,
+        ),
+        McpTool(
+            "dev.read_document",
+            "Read and summarize structured documents (.pdf, .pptx, .docx, .xlsx, .csv, .md, .txt) cleanly without temp scripts. Modes: 'outline' (cover + list of pages/slides/chapters/sheets), 'content' (read by page/slide range unit_start..unit_end or section_query), 'search' (find exact page/slide/sheet matching query, e.g. Slide 71). Respects protected config/system guards.",
+            PropertyList(
+                [
+                    Property("path", PropertyType.STRING),
+                    Property("mode", PropertyType.STRING, default_value="outline"),
+                    Property("unit_start", PropertyType.INTEGER, default_value=1, min_value=1),
+                    Property("unit_end", PropertyType.INTEGER, default_value=0, min_value=0),
+                    Property("query", PropertyType.STRING, default_value=""),
+                    Property("section_query", PropertyType.STRING, default_value=""),
+                    Property("max_chars", PropertyType.INTEGER, default_value=7000, min_value=500, max_value=14000),
+                ]
+            ),
+            _read_document,
+        ),
+        McpTool(
+            "dev.office_cli",
+            "Rich Office document (.docx, .xlsx, .pptx) builder, editor, validator, and formula/visual inspector powered by OfficeCLI without needing MS Office. Actions: status | help | create | batch | view (outline/text/stats/issues/html/screenshot) | validate | merge | close. Auto-closes resident lock cleanly when auto_close=true.",
+            PropertyList(
+                [
+                    Property("action", PropertyType.STRING, default_value="status"),
+                    Property("path", PropertyType.STRING, default_value=""),
+                    Property("output_path", PropertyType.STRING, default_value=""),
+                    Property("view_mode", PropertyType.STRING, default_value="outline"),
+                    Property("commands", PropertyType.STRING, default_value=""),
+                    Property("merge_data", PropertyType.STRING, default_value=""),
+                    Property("help_target", PropertyType.STRING, default_value=""),
+                    Property("auto_close", PropertyType.BOOLEAN, default_value=True),
+                ]
+            ),
+            _office_cli,
         ),
     ]
 

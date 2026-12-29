@@ -1226,3 +1226,88 @@ class DesktopControlService:
             raise RuntimeError("XiaoDesk hanya mendukung Windows dan macOS.")
 
         return await asyncio.to_thread(_run)
+
+    async def open_terminal(self, *, cwd: str = "", command: str = "") -> dict[str, Any]:
+        """Open a visible Windows Terminal or PowerShell window safely (blocks destructive/delete-mcp commands)."""
+        import shutil
+        from src.mcp.tools.dev.service import (
+            _resolve_target_path,
+            _validate_command,
+            default_workspace_dir,
+        )
+
+        safe_dir = _resolve_target_path(cwd, workspace=default_workspace_dir(), create_workspace=True)
+        safe_cmd = _validate_command(command) if str(command or "").strip() else ""
+
+        def _launch() -> dict[str, Any]:
+            if sys.platform != "win32":
+                raise RuntimeError("open_terminal saat ini didukung di Windows.")
+            wt_exe = shutil.which("wt.exe")
+            ps_exe = shutil.which("powershell.exe") or "powershell.exe"
+            if wt_exe:
+                args = [wt_exe, "-d", str(safe_dir)]
+                if safe_cmd:
+                    args.extend([ps_exe, "-NoExit", "-Command", safe_cmd])
+                subprocess.Popen(args, close_fds=True)
+                shell_used = "Windows Terminal"
+            else:
+                args = [ps_exe, "-NoExit", "-Command"]
+                init = f"Set-Location -LiteralPath '{str(safe_dir).replace(chr(39), chr(39)*2)}'"
+                if safe_cmd:
+                    init += f"; {safe_cmd}"
+                args.append(init)
+                subprocess.Popen(args, creationflags=subprocess.CREATE_NEW_CONSOLE, close_fds=True)
+                shell_used = "PowerShell"
+            return {
+                "status": "success",
+                "terminal": shell_used,
+                "cwd": str(safe_dir),
+                "command": safe_cmd,
+            }
+
+        return await asyncio.to_thread(_launch)
+
+    async def screenshot(self, *, filename: str = "", active_window: bool = False) -> dict[str, Any]:
+        """Capture full desktop or active window screenshot into Documents/XiaoDesk/Output/Screenshots."""
+        from datetime import datetime, timezone
+        from pathlib import Path
+        from src.utils.user_hub import resolve_output_dir
+
+        shot_dir = resolve_output_dir() / "Screenshots"
+        shot_dir.mkdir(parents=True, exist_ok=True)
+        raw_name = str(filename or "").strip()
+        if raw_name:
+            safe_name = "".join(ch for ch in Path(raw_name).name if ch.isalnum() or ch in "._-")
+            if not safe_name.lower().endswith(".png"):
+                safe_name += ".png"
+        else:
+            ts = datetime.now(timezone.utc).astimezone().strftime("%Y%m%d_%H%M%S")
+            safe_name = f"desktop_{ts}.png"
+        out_path = (shot_dir / safe_name).resolve()
+
+        def _snap() -> dict[str, Any]:
+            from PIL import ImageGrab
+
+            bbox = None
+            if active_window and sys.platform == "win32":
+                import ctypes
+                from ctypes import wintypes
+
+                hwnd = ctypes.windll.user32.GetForegroundWindow()
+                if hwnd:
+                    rect = wintypes.RECT()
+                    if ctypes.windll.user32.GetWindowRect(hwnd, ctypes.byref(rect)):
+                        if rect.right > rect.left and rect.bottom > rect.top:
+                            bbox = (rect.left, rect.top, rect.right, rect.bottom)
+            img = ImageGrab.grab(bbox=bbox, all_screens=not active_window)
+            img.save(out_path, "PNG")
+            return {
+                "status": "success",
+                "path": str(out_path),
+                "width": img.width,
+                "height": img.height,
+                "size_bytes": int(out_path.stat().st_size),
+                "active_window": bool(bbox is not None),
+            }
+
+        return await asyncio.to_thread(_snap)

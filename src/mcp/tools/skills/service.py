@@ -235,6 +235,41 @@ def _chrome_time_to_epoch(raw_ts: Any) -> float:
     return sec if sec > 0 else 0.0
 
 
+def _read_profile_email_map(user_data_dir: Path | None) -> dict[str, dict[str, str]]:
+    """Read non-secret profile display names and Google emails from Local State info_cache."""
+    out: dict[str, dict[str, str]] = {}
+    if user_data_dir is None:
+        return out
+    ls = user_data_dir / "Local State"
+    if not ls.is_file():
+        return out
+    try:
+        data = json.loads(ls.read_text(encoding="utf-8", errors="ignore"))
+        ic = (data.get("profile") or {}).get("info_cache") or {}
+        if isinstance(ic, dict):
+            for pid, meta in ic.items():
+                if not isinstance(meta, dict):
+                    continue
+                email = str(meta.get("user_name") or "").strip()
+                name = str(meta.get("name") or pid).strip()
+                out[str(pid)] = {"name": name, "email": email, "label": email or f"{name} ({pid})"}
+    except Exception:
+        pass
+    return out
+
+
+def _default_chrome_user_data_dir() -> Path | None:
+    import sys
+
+    if sys.platform == "win32":
+        p = Path.home() / "AppData" / "Local" / "Google" / "Chrome" / "User Data"
+        return p if p.is_dir() else None
+    if sys.platform == "darwin":
+        p = Path.home() / "Library" / "Application Support" / "Google" / "Chrome"
+        return p if p.is_dir() else None
+    return None
+
+
 def _read_ego_browser_entries(user_data_dir: Path | None) -> list[dict[str, Any]]:
     if user_data_dir is None or not user_data_dir.is_dir():
         return []
@@ -672,9 +707,12 @@ class SkillMemoryService:
                     }
                 )
 
-        # 3. Real Ego Lite history & bookmarks
+        # 3. Real Ego Lite history & bookmarks (enriched with profile_id / email when available)
+        ego_prof_map = _read_profile_email_map(self._resolve_ego_dir())
         for entry in self._get_ego_entries():
             url = entry["url"]
+            prof_id = str(entry.get("profile") or "")
+            prof_meta = ego_prof_map.get(prof_id) or {}
             sc = _fuzzy_score(
                 q,
                 title=entry.get("title", ""),
@@ -689,6 +727,9 @@ class SkillMemoryService:
                         "source": entry.get("source", "ego_history"),
                         "score": sc,
                         "visit_count": int(entry.get("visit_count") or 1),
+                        "profile_id": prof_id,
+                        "profile_email": prof_meta.get("email", ""),
+                        "profile_label": prof_meta.get("label", prof_id),
                     }
                 )
 
@@ -712,6 +753,145 @@ class SkillMemoryService:
             "query": q,
             "best": best,
             "matches": ranked,
+        }
+
+    def get_site_account_insights_sync(
+        self,
+        query: str = "",
+        *,
+        include_chrome: bool = True,
+        limit: int = 15,
+    ) -> dict[str, Any]:
+        """Aggregate browser History metadata (domain + visit count + profile/Google email ONLY — NO cookies/passwords/tokens)."""
+        q = str(query or "").strip().lower()
+        cap = max(1, min(int(limit or 15), 40))
+        sources: list[tuple[str, Path | None]] = [("ego", self._resolve_ego_dir())]
+        if include_chrome:
+            ch = _default_chrome_user_data_dir()
+            if ch is not None:
+                sources.append(("chrome", ch))
+
+        # domain -> {total_visits, last_visit_ts, last_visit_at, sample_title, sample_url, profiles: key -> {...}}
+        by_domain: dict[str, dict[str, Any]] = {}
+        for browser_name, ud in sources:
+            if ud is None or not ud.is_dir():
+                continue
+            prof_map = _read_profile_email_map(ud)
+            for prof in sorted(ud.iterdir()):
+                if not prof.is_dir():
+                    continue
+                hist_file = prof / "History"
+                if not hist_file.is_file():
+                    continue
+                tmp = Path(tempfile.gettempdir()) / f"xz_hist_ins_{uuid.uuid4().hex[:10]}.db"
+                try:
+                    shutil.copy2(hist_file, tmp)
+                    con = sqlite3.connect(str(tmp))
+                    try:
+                        rows = con.execute(
+                            "SELECT url, title, visit_count, last_visit_time "
+                            "FROM urls WHERE hidden = 0 AND visit_count > 0 "
+                            "ORDER BY visit_count DESC LIMIT 500"
+                        ).fetchall()
+                    finally:
+                        con.close()
+                except Exception:
+                    continue
+                finally:
+                    try:
+                        tmp.unlink(missing_ok=True)
+                    except OSError:
+                        pass
+
+                meta = prof_map.get(prof.name) or {"name": prof.name, "email": "", "label": prof.name}
+                p_key = f"{browser_name}:{prof.name}"
+                for url, title, visits, last_raw in rows:
+                    u = str(url or "").strip()
+                    if not u.startswith(("http://", "https://")):
+                        continue
+                    parsed = urlparse(u)
+                    domain = (parsed.netloc or "").lower().removeprefix("www.")
+                    if not domain or domain in ("accounts.google.com", "localhost", "127.0.0.1"):
+                        continue
+                    clean_title = str(title or "").strip()
+                    if q and q not in domain and q not in clean_title.lower():
+                        continue
+                    # Strip query string so OAuth/session tokens in URLs are NEVER exposed!
+                    safe_url = f"{parsed.scheme}://{parsed.netloc}{parsed.path[:80]}"
+                    v_cnt = max(1, int(visits or 1))
+                    ts_epoch = _chrome_time_to_epoch(last_raw)
+                    rec = by_domain.get(domain)
+                    if rec is None:
+                        rec = {
+                            "domain": domain,
+                            "total_visits": 0,
+                            "last_visit_ts": 0.0,
+                            "last_visit_at": "",
+                            "title": clean_title[:90],
+                            "sample_url": safe_url,
+                            "profiles": {},
+                        }
+                        by_domain[domain] = rec
+                    rec["total_visits"] += v_cnt
+                    if ts_epoch > rec["last_visit_ts"]:
+                        rec["last_visit_ts"] = ts_epoch
+                        rec["last_visit_at"] = _fmt_local_ts(ts_epoch)
+                        if clean_title:
+                            rec["title"] = clean_title[:90]
+                    prec = rec["profiles"].get(p_key)
+                    if prec is None:
+                        prec = {
+                            "browser": browser_name,
+                            "profile_id": prof.name,
+                            "profile_name": meta["name"],
+                            "email": meta["email"],
+                            "label": meta["label"],
+                            "visits": 0,
+                            "last_visit_ts": 0.0,
+                            "last_visit_at": "",
+                        }
+                        rec["profiles"][p_key] = prec
+                    prec["visits"] += v_cnt
+                    if ts_epoch > prec["last_visit_ts"]:
+                        prec["last_visit_ts"] = ts_epoch
+                        prec["last_visit_at"] = _fmt_local_ts(ts_epoch)
+
+        sites: list[dict[str, Any]] = []
+        for rec in by_domain.values():
+            plist = sorted(
+                rec["profiles"].values(),
+                key=lambda x: (x["browser"] != "ego", -x["visits"], -x["last_visit_ts"]),
+            )
+            best_all = max(plist, key=lambda x: (x["visits"], x["last_visit_ts"])) if plist else None
+            best_ego = next((x for x in plist if x["browser"] == "ego"), None)
+            sites.append({
+                "domain": rec["domain"],
+                "title": rec["title"],
+                "sample_url": rec["sample_url"],
+                "total_visits": rec["total_visits"],
+                "last_visit_at": rec["last_visit_at"],
+                "recommended_ego_profile": best_ego["profile_id"] if best_ego else "",
+                "recommended_email": (best_all["email"] if best_all and best_all["email"] else (best_ego["email"] if best_ego else "")),
+                "recommended_account": best_all["label"] if best_all else "",
+                "profiles": [
+                    {
+                        "browser": p["browser"],
+                        "profile_id": p["profile_id"],
+                        "email": p["email"],
+                        "label": p["label"],
+                        "visits": p["visits"],
+                        "last_visit_at": p["last_visit_at"],
+                    }
+                    for p in plist[:6]
+                ],
+            })
+        sites.sort(key=lambda s: (-s["total_visits"], s["domain"]))
+        return {
+            "status": "success",
+            "query": q,
+            "count": min(len(sites), cap),
+            "sites": sites[:cap],
+            "privacy_note": "Hanya metadata History (domain, jumlah kunjungan, & email profil Local State). Tanpa cookie, password, atau query token URL.",
         }
 
     async def find_references(self, query: str, *, limit: int = 8) -> dict[str, Any]:

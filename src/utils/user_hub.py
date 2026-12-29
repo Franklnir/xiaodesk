@@ -53,12 +53,19 @@ def resolve_log_dir(config: dict[str, Any] | None = None) -> Path:
     return _expand_path(raw) if raw else (resolve_hub_dir(cfg) / "Log")
 
 
+def resolve_recordings_dir(config: dict[str, Any] | None = None) -> Path:
+    cfg = config or {}
+    raw = str(cfg.get("recordings_dir") or "").strip()
+    return _expand_path(raw) if raw else (resolve_hub_dir(cfg) / "Recordings")
+
+
 def ensure_user_hub(config: dict[str, Any] | None = None) -> dict[str, Path]:
     hub = resolve_hub_dir(config)
     output_dir = resolve_output_dir(config)
     vault_dir = resolve_vault_dir(config)
     log_dir = resolve_log_dir(config)
-    for folder in (hub, output_dir, vault_dir, log_dir):
+    recordings_dir = resolve_recordings_dir(config)
+    for folder in (hub, output_dir, vault_dir, log_dir, recordings_dir):
         folder.mkdir(parents=True, exist_ok=True)
     for sub in _OUTPUT_SUBDIRS:
         (output_dir / sub).mkdir(parents=True, exist_ok=True)
@@ -67,6 +74,7 @@ def ensure_user_hub(config: dict[str, Any] | None = None) -> dict[str, Path]:
         "output": output_dir,
         "vault": vault_dir,
         "logs": log_dir,
+        "recordings": recordings_dir,
     }
 
 
@@ -74,6 +82,8 @@ def categorize_output_file(path: str | Path) -> str:
     p = Path(path)
     low_name = p.name.lower()
     ext = p.suffix.lower()
+    if ext in (".png", ".jpg", ".jpeg", ".webp") and any(part.lower() == "screenshots" for part in p.parts):
+        return "Screenshots"
     if "audit" in low_name:
         return "Audit"
     if ext == ".pdf":

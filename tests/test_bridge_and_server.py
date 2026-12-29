@@ -37,6 +37,7 @@ class TestMcpServerAndBridges(unittest.IsolatedAsyncioTestCase):
                 "skills",
                 "memory",
                 "xiaodesk",
+                "automation",
                 "ego",
                 "cli_anything",
             ],
@@ -51,17 +52,18 @@ class TestMcpServerAndBridges(unittest.IsolatedAsyncioTestCase):
     def test_full_tool_registration_count(self) -> None:
         srv = self._make_server()
         counts = srv.namespace_counts()
-        self.assertEqual(counts["desktop"], 17)
+        self.assertEqual(counts["desktop"], 19)
         self.assertEqual(counts["self.application"], 4)
         self.assertEqual(counts["self.audio_speaker"], 3)
-        self.assertEqual(counts["dev"], 5)
+        self.assertEqual(counts["dev"], 8)
         self.assertEqual(counts["agent"], 7)
         self.assertEqual(counts["skills"], 5)
         self.assertEqual(counts["memory"], 5)
         self.assertEqual(counts["xiaodesk"], 3)
-        self.assertEqual(counts["ego"], 14)
+        self.assertEqual(counts["automation"], 9)
+        self.assertEqual(counts["ego"], 31)
         self.assertEqual(counts["cli_anything"], 5)
-        self.assertEqual(len(srv.tools), 68)
+        self.assertEqual(len(srv.tools), 99)
 
     def test_minimal_profile_and_disabled_tools(self) -> None:
         srv = self._make_server(
@@ -69,14 +71,14 @@ class TestMcpServerAndBridges(unittest.IsolatedAsyncioTestCase):
             disabled_tools=["dev.run_command", "desktop.lock_screen"],
         )
         names = {t.name for t in srv.tools}
-        self.assertEqual(len(srv.tools), 27)
+        self.assertEqual(len(srv.tools), 32)
         self.assertNotIn("dev.run_command", names)
         self.assertNotIn("desktop.lock_screen", names)
         self.assertIn("desktop.system_info", names)
 
     def test_agent_without_skills_namespace(self) -> None:
         srv = self._make_server(enabled_namespaces=["desktop", "agent"])
-        self.assertEqual(len(srv.tools), 24)
+        self.assertEqual(len(srv.tools), 26)
 
     async def test_jsonrpc_lifecycle_and_ping(self) -> None:
         srv = self._make_server(enabled_namespaces=["desktop", "volume"])
@@ -214,7 +216,7 @@ class TestMcpServerAndBridges(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(received), 4)
         self.assertEqual(received[1]["result"]["protocolVersion"], "2024-11-05")
         self.assertEqual(received[2]["result"], {})
-        self.assertEqual(len(received[3]["result"]["tools"]), 20)
+        self.assertEqual(len(received[3]["result"]["tools"]), 22)
         self.assertFalse(received[4]["result"]["isError"])
 
     def test_validate_endpoint_url(self) -> None:
@@ -375,7 +377,7 @@ class TestMcpServerAndBridges(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(lines), 3)
         self.assertEqual(lines[0]["result"]["serverInfo"]["name"], "xiaodesk")
         self.assertEqual(lines[1]["result"], {})
-        self.assertEqual(len(lines[2]["result"]["tools"]), 68)
+        self.assertEqual(len(lines[2]["result"]["tools"]), 99)
 
 
 if __name__ == "__main__":

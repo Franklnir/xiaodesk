@@ -81,7 +81,7 @@ class TestCliAndMcpLifecycle(unittest.TestCase):
             tmp_root = Path(tmpdir)
             cfg_path = tmp_root / "config.json"
             cfg_path.write_text(
-                json.dumps({"mcp_endpoint": "", "enabled_namespaces": ["volume"]}),
+                json.dumps({"mcp_endpoint": "", "home_dir": str(tmp_root / "Hub"), "enabled_namespaces": ["volume"]}),
                 encoding="utf-8",
             )
 
@@ -89,7 +89,8 @@ class TestCliAndMcpLifecycle(unittest.TestCase):
                 mock.patch.object(app_main, "get_project_root", return_value=tmp_root),
                 mock.patch.dict(os.environ, {}, clear=False),
                 mock.patch("src.ui.gui_app.launch_gui", return_value=0) as mock_gui,
-                mock.patch.object(app_main, "_run_terminal_bridge", return_value=0) as mock_term,
+                mock.patch("src.desktop_app.worker.get_live_worker", return_value=None),
+                mock.patch.object(app_main, "run_worker_command", return_value=0) as mock_term,
             ):
                 os.environ.pop("XIAOZHI_MCP_ENDPOINT", None)
                 os.environ.pop("MCP_ENDPOINT", None)
@@ -105,6 +106,7 @@ class TestCliAndMcpLifecycle(unittest.TestCase):
                     json.dumps(
                         {
                             "mcp_endpoint": "wss://api.xiaozhi.me/mcp/?token=tok_hidden",
+                            "home_dir": str(tmp_root / "Hub"),
                             "enabled_namespaces": ["volume"],
                         }
                     ),
