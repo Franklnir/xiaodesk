@@ -553,7 +553,7 @@ def _make_handler(state: DesktopAppState):
                 if not (constant_time_equal(hdr_tok, state.session_token) or constant_time_equal(qs_tok, state.session_token)):
                     self._send_json(401, {"status": "error", "message": "Token sesi tidak valid."}, req_id, t0, err="unauthorized")
                     return
-                rec_id = (qs.get("rec_id") or [""])[0].strip()
+                rec_id = (qs.get("rec_id") or qs.get("id") or [""])[0].strip()
                 rec = state.db.get_recording(rec_id)
                 if not rec:
                     self.send_error(404)
@@ -923,22 +923,15 @@ def _make_handler(state: DesktopAppState):
                     self._send_json(200, {"status": "success", "config": cfg, "message": "Pengaturan perekaman tersimpan."}, req_id, t0)
                     return
 
-                if path == "/api/recordings/rotate-token":
-                    state.recording.rotate_auth_token()
-                    cfg = state.recording.get_config(include_token=True)
-                    self._send_json(200, {"status": "success", "config": cfg, "message": "Token keamanan perekaman diperbarui. Perbarui URL di ESP32."}, req_id, t0)
+                if path in ("/api/recordings/generate-link", "/api/recordings/rotate-token"):
+                    cfg = state.recording.generate_new_link()
+                    self._send_json(200, {"status": "success", "config": cfg, "message": "Link perekaman baru berhasil dibuat. Link lama otomatis nonaktif."}, req_id, t0)
                     return
 
-                if path == "/api/recordings/tunnel/start":
-                    res = state.recording.start_tunnel()
-                    cfg = state.recording.get_config(include_token=True)
-                    self._send_json(200 if res.get("status") == "success" else 400, {**res, "config": cfg}, req_id, t0)
-                    return
-
-                if path == "/api/recordings/tunnel/stop":
-                    state.recording.stop_tunnel()
-                    cfg = state.recording.get_config(include_token=True)
-                    self._send_json(200, {"status": "success", "config": cfg, "message": "Cloudflare Tunnel dihentikan."}, req_id, t0)
+                if path == "/api/recordings/reconnect":
+                    state.recording.trigger_reconnect()
+                    cfg = state.recording.get_config(include_token=False)
+                    self._send_json(200, {"status": "success", "config": cfg, "message": "Menghubungkan ulang ke Cloudflare Relay..."}, req_id, t0)
                     return
 
                 if path == "/api/recordings/upload":
@@ -955,6 +948,18 @@ def _make_handler(state: DesktopAppState):
                     rec_id = str(body.get("rec_id") or "").strip()
                     res = state.recording.start_transcribe_async(rec_id)
                     self._send_json(200 if res.get("status") == "success" else 404, res, req_id, t0)
+                    return
+
+                if path == "/api/recordings/install-local-stt":
+                    model_name = str(body.get("model") or "small").strip()
+                    res = state.recording.start_install_local_stt(model_name=model_name)
+                    self._send_json(200, res, req_id, t0)
+                    return
+
+                if path == "/api/recordings/delete-local-stt-model":
+                    model_name = str(body.get("model") or "").strip()
+                    res = state.recording.delete_local_stt_model(model_name=model_name)
+                    self._send_json(200 if res.get("status") == "success" else 400, res, req_id, t0)
                     return
 
                 if path == "/api/recordings/rename":

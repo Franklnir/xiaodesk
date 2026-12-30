@@ -837,6 +837,54 @@
               <p class="muted" style="font-size:11px;margin-top:10px;">Tips: jika proses berjalan melenceng, tekan tombol <strong>Esc 2&times;</strong> cepat di keyboard atau klik <strong>Stop Darurat</strong> di pojok kiri bawah.</p>
             </div>
           </div>
+
+          <div class="card accent-card" id="docs-cloudflare-relay" style="margin-top:14px;">
+            <div class="card-head">
+              <div>
+                <h2>3. Cara Login &amp; Pasang Cloudflare Relay di Terminal (Perekaman ESP32)</h2>
+                <div class="muted" style="font-size:12px;margin-top:2px;">Jalankan perintah di bawah di <strong>PowerShell / Terminal</strong> dari folder proyek XiaoDesk untuk login akun Cloudflare gratis (tanpa domain) dan men-deploy Worker Relay perekaman ESP32.</div>
+              </div>
+              <div class="row-gap">
+                <button class="btn btn-sm btn-primary" type="button" data-copy-cmd="cd cloudflare-relay; npm install; npx wrangler login; npx wrangler deploy">Salin Semua (1 Baris)</button>
+              </div>
+            </div>
+            <ol class="docs-step-list" style="margin-bottom:10px;">
+              <li>Pastikan <strong>Node.js</strong> sudah terpasang di PC, lalu buka <strong>PowerShell / Terminal</strong> di folder instalasi XiaoDesk.</li>
+              <li>Salin dan tempel perintah di bawah satu per satu (atau pakai tombol <strong>Salin Semua</strong> di kanan atas).</li>
+              <li>Saat menjalankan <code>npx wrangler login</code>, browser akan terbuka otomatis&mdash;klik <strong>Allow</strong> untuk login ke akun Cloudflare gratis.</li>
+              <li>Setelah <code>npx wrangler deploy</code> selesai, Cloudflare akan menampilkan URL permanen <code>https://xiaodesk-relay.&lt;subdomain&gt;.workers.dev</code>. Buka tab <strong>Perekaman</strong>, salin <strong>Link Perekaman Permanen</strong>, lalu tempel ke Captive Portal Wi-Fi ESP32.</li>
+            </ol>
+            <div class="docs-cmd-list">
+              <div class="docs-cmd-row">
+                <div>
+                  <div class="docs-cmd-title">Langkah 1 &mdash; Masuk Folder Relay &amp; Pasang Dependensi</div>
+                  <code>cd cloudflare-relay &amp;&amp; npm install</code>
+                </div>
+                <button class="btn btn-xs btn-soft" type="button" data-copy-cmd="cd cloudflare-relay && npm install">Salin</button>
+              </div>
+              <div class="docs-cmd-row">
+                <div>
+                  <div class="docs-cmd-title">Langkah 2 &mdash; Login ke Akun Cloudflare (Buka Browser Otomatis)</div>
+                  <code>npx wrangler login</code>
+                </div>
+                <button class="btn btn-xs btn-soft" type="button" data-copy-cmd="npx wrangler login">Salin</button>
+              </div>
+              <div class="docs-cmd-row">
+                <div>
+                  <div class="docs-cmd-title">Langkah 3 &mdash; Deploy Worker Relay Perekaman</div>
+                  <code>npx wrangler deploy</code>
+                </div>
+                <button class="btn btn-xs btn-soft" type="button" data-copy-cmd="npx wrangler deploy">Salin</button>
+              </div>
+              <div class="docs-cmd-row">
+                <div>
+                  <div class="docs-cmd-title">Opsi Cepat PowerShell (Langsung 1 Baris Siap Tempel)</div>
+                  <code>cd cloudflare-relay; npm install; npx wrangler login; npx wrangler deploy</code>
+                </div>
+                <button class="btn btn-xs btn-soft" type="button" data-copy-cmd="cd cloudflare-relay; npm install; npx wrangler login; npx wrangler deploy">Salin</button>
+              </div>
+            </div>
+          </div>
         </section>
 
         <!-- VIEW: PEREKAMAN SUARA (ESP32 & PC) -->
@@ -844,9 +892,9 @@
           <div class="card" style="margin-bottom:14px;">
             <div class="card-head">
               <div>
-                <h3>Receiver Perekaman &amp; Link ESP32</h3>
+                <h3>Link Perekaman ESP32 (Cloudflare Relay)</h3>
                 <div class="muted" style="font-size:12px;margin-top:2px;">
-                  Klik 3&times; tombol ESP32 untuk masuk <strong>Recording Mode</strong> &amp; klik 3&times; lagi untuk berhenti ke <strong>Xiaozhi Mode</strong>. Audio Opus langsung masuk ke PC secara instan.
+                  Tempel link di bawah sekali saja ke Captive Portal Wi-Fi Xiaozhi. Klik 2&times; tombol ESP32 untuk mulai merekam dari mana saja, klik 2&times; lagi untuk simpan.
                 </div>
               </div>
               <div class="row-gap">
@@ -856,72 +904,36 @@
               </div>
             </div>
 
-            <div class="rec-url-grid">
-              <div class="rec-url-box">
-                <div class="rec-url-head">
-                  <span class="field-lbl" style="margin:0;">Link Lokal (Wi-Fi Sama / LAN)</span>
-                  <span class="muted" id="rec-ws-status" style="font-size:11px;">Memeriksa...</span>
-                </div>
-                <div class="row-gap" style="margin-top:6px;">
-                  <input class="input input-sm" id="rec-lan-url" readonly />
-                  <button class="btn btn-xs btn-primary" id="btn-rec-copy-lan" type="button">Salin Link</button>
-                </div>
+            <div style="margin-top:10px;padding:9px 12px;border:1px solid var(--border);border-radius:10px;background:var(--bg-subtle,rgba(124,58,237,0.05));display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+              <div style="font-size:12px;flex:1;min-width:220px;">
+                <strong>Baru pertama kali mengaktifkan perekaman?</strong>
+                <span class="muted"> Buka halaman <strong>Dokumentasi</strong> untuk menyalin kode login &amp; deploy Cloudflare Relay yang siap tempel di terminal.</span>
               </div>
+              <button class="btn btn-xs btn-soft" id="btn-rec-go-docs-cf" type="button">Buka Panduan Terminal Cloudflare &rarr;</button>
+            </div>
 
-              <div class="rec-url-box">
-                <div class="rec-url-head">
-                  <span class="field-lbl" style="margin:0;">Link Luar Jaringan (Cloudflare Tunnel)</span>
-                  <span class="muted" id="rec-tunnel-status" style="font-size:11px;">Nonaktif</span>
-                </div>
-                <div class="row-gap" style="margin-top:6px;">
-                  <input class="input input-sm" id="rec-remote-url" readonly placeholder="Atur mode Named Tunnel di bawah untuk link permanen..." />
-                  <button class="btn btn-xs btn-primary" id="btn-rec-copy-remote" type="button">Salin Link</button>
-                </div>
+            <div class="rec-url-box" style="margin-top:10px;">
+              <div class="rec-url-head">
+                <span class="field-lbl" style="margin:0;">Link Perekaman Permanen (Kebal Restart)</span>
+                <span class="muted" id="rec-relay-status" style="font-size:11.5px;">Memeriksa...</span>
+              </div>
+              <div class="row-gap" style="margin-top:8px;flex-wrap:wrap;">
+                <input class="input input-sm" id="rec-esp32-url" readonly style="flex:1;min-width:260px;" placeholder="Menyiapkan link perekaman permanen..." />
+                <button class="btn btn-sm btn-primary" id="btn-rec-copy-url" type="button">Salin Link</button>
+                <button class="btn btn-sm btn-soft" id="btn-rec-generate" type="button" title="Buat link &amp; token baru (link lama langsung tidak berlaku)">Generate Link Baru</button>
               </div>
             </div>
 
             <div class="row-gap" style="margin-top:10px;justify-content:space-between;flex-wrap:wrap;">
               <div class="row-gap">
                 <button class="btn btn-xs btn-soft" id="btn-rec-reveal" type="button">Tampilkan Token</button>
-                <button class="btn btn-xs btn-soft" id="btn-rec-rotate" type="button" title="Buat ulang token keamanan baru (link lama langsung tidak berlaku)">Buat Ulang Token</button>
+                <button class="btn btn-xs btn-soft" id="btn-rec-reconnect" type="button">Hubungkan Ulang</button>
               </div>
-              <button class="btn btn-xs btn-soft" id="btn-rec-toggle-cfg" type="button">Pengaturan Tunnel &amp; Speech-to-Text &#9662;</button>
+              <button class="btn btn-xs btn-soft" id="btn-rec-toggle-cfg" type="button">Pengaturan Speech-to-Text &#9662;</button>
             </div>
 
             <div id="rec-cfg-panel" class="hidden" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
-              <div class="rec-cfg-grid">
-                <div>
-                  <h4 style="margin:0 0 8px;font-size:13px;">Akses Luar Jaringan (Kebal Restart)</h4>
-                  <label class="field-lbl">Mode Akses</label>
-                  <select class="input input-sm" id="rec-tunnel-mode">
-                    <option value="lan">Lokal Saja (LAN / Wi-Fi Sama)</option>
-                    <option value="named">Cloudflare Named Tunnel (Permanen &amp; Kebal Restart)</option>
-                    <option value="quick">Cloudflare Quick Tunnel (Instan Tanpa Domain)</option>
-                  </select>
-                  <div class="row-gap" style="margin-top:8px;">
-                    <div style="flex:1;">
-                      <label class="field-lbl">Port Receiver Lokal</label>
-                      <input class="input input-sm" id="rec-ws-port" type="number" min="1024" max="65535" value="18765" />
-                    </div>
-                    <div style="flex:2;">
-                      <label class="field-lbl">Hostname Permanen (untuk Named Tunnel)</label>
-                      <input class="input input-sm" id="rec-tunnel-hostname" placeholder="rec.domainkamu.com" />
-                    </div>
-                  </div>
-                  <label class="field-lbl" style="margin-top:8px;">Cloudflare Tunnel Token (Terenkripsi DPAPI)</label>
-                  <input class="input input-sm" id="rec-cf-token" type="password" placeholder="Tempel token Cloudflare Tunnel di sini (kosongkan jika tidak ubah)" />
-                  <div class="row-gap" style="margin-top:8px;justify-content:space-between;">
-                    <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;">
-                      <input type="checkbox" id="rec-tunnel-autostart" checked />
-                      <span>Auto-jalankan tunnel saat XiaoDesk / Windows menyala</span>
-                    </label>
-                    <div class="row-gap">
-                      <button class="btn btn-xs btn-soft" id="btn-rec-tunnel-start" type="button">Jalankan Tunnel</button>
-                      <button class="btn btn-xs btn-soft" id="btn-rec-tunnel-stop" type="button">Hentikan</button>
-                    </div>
-                  </div>
-                  <div class="muted" id="rec-cf-hint" style="font-size:11px;margin-top:6px;"></div>
-                </div>
+              <div>
 
                 <div>
                   <h4 style="margin:0 0 8px;font-size:13px;">Suara ke Teks (Speech-to-Text / STT)</h4>
@@ -943,16 +955,51 @@
                       </select>
                     </div>
                   </div>
-                  <label class="field-lbl" style="margin-top:8px;">API Key STT (Terenkripsi DPAPI — untuk Groq/OpenAI)</label>
-                  <input class="input input-sm" id="rec-stt-key" type="password" placeholder="gsk_... atau sk-... (kosongkan jika tidak ubah)" />
-                  <div class="row-gap" style="margin-top:8px;">
-                    <div style="flex:1;">
-                      <label class="field-lbl">Model (Opsional)</label>
-                      <input class="input input-sm" id="rec-stt-model" placeholder="whisper-large-v3-turbo / small" />
+                  <div id="rec-local-stt-box" class="hidden" style="margin-top:10px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--bg-subtle,rgba(124,58,237,0.04));">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                      <div style="min-width:200px;flex:1;">
+                        <div style="font-size:12px;font-weight:600;">STT Lokal Offline (faster-whisper • int8 CPU)</div>
+                        <div class="muted" id="rec-local-stt-status" style="font-size:11.5px;margin-top:2px;">Memeriksa status STT lokal...</div>
+                      </div>
+                      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <select class="input input-sm" id="rec-local-stt-model" style="width:auto;min-width:220px;">
+                          <option value="small">small (~486 MB • Direkomendasikan)</option>
+                          <option value="base">base (~145 MB • Lebih Ringan)</option>
+                          <option value="tiny">tiny (~75 MB • Super Ringan)</option>
+                          <option value="medium">medium (~1.5 GB • Ekstra Akurat)</option>
+                        </select>
+                        <button class="btn btn-sm btn-primary" id="btn-rec-install-local-stt" type="button">Pasang STT Lokal (1 Klik)</button>
+                      </div>
                     </div>
-                    <div style="flex:1;">
-                      <label class="field-lbl">Custom Endpoint (Opsional)</label>
-                      <input class="input input-sm" id="rec-stt-url" placeholder="https://api.groq.com/..." />
+                    <div id="rec-local-stt-progress-wrap" class="hidden" style="margin-top:10px;">
+                      <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;margin-bottom:4px;">
+                        <span id="rec-local-stt-progress-label" class="muted">Menyiapkan unduhan...</span>
+                        <span id="rec-local-stt-progress-pct" style="font-weight:600;color:var(--accent,#7c3aed);">0%</span>
+                      </div>
+                      <div style="width:100%;height:7px;background:rgba(124,58,237,0.14);border-radius:999px;overflow:hidden;">
+                        <div id="rec-local-stt-progress-bar" style="width:0%;height:100%;background:var(--accent,#7c3aed);border-radius:999px;transition:width 0.3s ease;"></div>
+                      </div>
+                    </div>
+                    <div id="rec-local-stt-models-wrap" style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--border);">
+                      <div style="font-size:11px;font-weight:600;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;">
+                        <span>Model Terunduh di Komputer Ini</span>
+                        <span id="rec-local-stt-total-disk" class="muted" style="font-weight:400;"></span>
+                      </div>
+                      <div id="rec-local-stt-models-list" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+                    </div>
+                  </div>
+                  <div id="rec-cloud-stt-fields">
+                    <label class="field-lbl" style="margin-top:8px;">API Key STT (Terenkripsi DPAPI — untuk Groq/OpenAI)</label>
+                    <input class="input input-sm" id="rec-stt-key" type="password" placeholder="gsk_... atau sk-... (kosongkan jika tidak ubah)" />
+                    <div class="row-gap" style="margin-top:8px;">
+                      <div style="flex:1;">
+                        <label class="field-lbl">Model (Opsional)</label>
+                        <input class="input input-sm" id="rec-stt-model" placeholder="whisper-large-v3-turbo / small" />
+                      </div>
+                      <div style="flex:1;">
+                        <label class="field-lbl">Custom Endpoint (Opsional)</label>
+                        <input class="input input-sm" id="rec-stt-url" placeholder="https://api.groq.com/..." />
+                      </div>
                     </div>
                   </div>
                   <label style="display:flex;align-items:center;gap:6px;font-size:12px;margin-top:8px;cursor:pointer;">
@@ -965,6 +1012,23 @@
                 <button class="btn btn-sm btn-primary" id="btn-rec-save-cfg" type="button">Simpan Pengaturan Perekaman</button>
               </div>
             </div>
+          </div>
+
+          <div class="card rec-live-panel hidden" id="rec-live-panel" style="margin-bottom:14px;">
+            <div class="rec-live-head">
+              <div class="rec-live-left">
+                <span class="rec-pulse-dot"></span>
+                <div>
+                  <div class="rec-live-title" id="rec-live-title">Sedang Merekam...</div>
+                  <div class="muted" id="rec-live-sub" style="font-size:12px;">Menunggu suara masuk...</div>
+                </div>
+              </div>
+              <div class="rec-live-right">
+                <div class="rec-live-timer" id="rec-live-timer">00:00</div>
+                <div class="muted" id="rec-live-stats" style="font-size:11px;text-align:right;">0 paket &middot; 0 B</div>
+              </div>
+            </div>
+            <div class="rec-wave-wrap" id="rec-wave-bars" aria-label="Animasi gelombang suara real-time"></div>
           </div>
 
           <div class="card">

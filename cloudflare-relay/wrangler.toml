@@ -1,0 +1,12 @@
+name = "xiaodesk-relay"
+main = "src/index.js"
+compatibility_date = "2025-05-01"
+
+[durable_objects]
+bindings = [
+  { name = "RECORDING_ROOM", class_name = "RecordingRoom" }
+]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RecordingRoom"]

@@ -1,0 +1,13 @@
+{
+  "name": "xiaodesk-relay",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Zero-domain Cloudflare Workers WebSocket Relay for XiaoDesk ESP32 Voice Recording",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

@@ -1310,3 +1310,64 @@ tbody tr:hover td { background: #FAF9FD; }
   white-space: pre-wrap;
   word-break: break-word;
 }
+.rec-live-panel {
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.06), rgba(124, 58, 237, 0.05));
+}
+.rec-live-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.rec-live-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rec-pulse-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+  background: #EF4444;
+  box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.22);
+  animation: recPulse 1.2s ease-in-out infinite;
+  flex-shrink: 0;
+}
+.rec-live-title {
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--ink);
+}
+.rec-live-timer {
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #DC2626;
+  line-height: 1.1;
+  text-align: right;
+}
+.rec-wave-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  height: 54px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.05);
+  overflow: hidden;
+}
+.rec-wave-bar {
+  flex: 1;
+  min-width: 4px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #EF4444, #8B5CF6);
+  height: 12%;
+  transition: height 0.14s ease-out, opacity 0.14s ease-out;
+  opacity: 0.65;
+}
+.rec-wave-bar.voice {
+  opacity: 1;
+}
