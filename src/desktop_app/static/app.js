@@ -218,7 +218,45 @@
     return data;
   }
 
-  function switchView(view) {
+  function switchSettingsTab(tab) {
+    const target = tab || state.settingsTab || "mcp";
+    state.settingsTab = target;
+    document.querySelectorAll("#settings-subnav .settings-nav-item").forEach((btn) => {
+      const isAct = btn.dataset.setTab === target;
+      btn.classList.toggle("active", isAct);
+      if (isAct) btn.setAttribute("aria-current", "page");
+      else btn.removeAttribute("aria-current");
+    });
+    document.querySelectorAll("#view-settings .settings-pane").forEach((pane) => {
+      pane.classList.toggle("active", pane.id === `set-pane-${target}`);
+    });
+    clearInterval(state.waPollTimer);
+    clearInterval(state.waCountdownTimer);
+    if (target === "whatsapp") {
+      loadWhatsApp().catch((e) => toast(e.message || String(e), true));
+      state.waPollTimer = setInterval(() => {
+        if (state.view === "settings" && state.settingsTab === "whatsapp") loadWhatsApp().catch(() => {});
+      }, 1500);
+      state.waCountdownTimer = setInterval(renderWaCountdown, 1000);
+    } else if (target === "google" || target === "spaces") {
+      loadEgoSpaces().catch((e) => toast(e.message || String(e), true));
+    } else if (target === "recordings") {
+      if (typeof window.xiaodeskLoadRecConfig === "function") {
+        window.xiaodeskLoadRecConfig().catch?.(() => {});
+      }
+    } else {
+      loadSettings().catch((e) => toast(e.message || String(e), true));
+    }
+  }
+
+  function switchView(view, subTab = null) {
+    if (view === "ego") {
+      view = "settings";
+      subTab = subTab || "google";
+    } else if (view === "whatsapp") {
+      view = "settings";
+      subTab = subTab || "whatsapp";
+    }
     state.view = view;
     document.querySelectorAll("#sidebar-nav .nav-item").forEach((btn) => {
       const isActive = btn.dataset.view === view;
@@ -232,23 +270,20 @@
     $("page-subtitle").textContent = meta[1];
     clearInterval(state.waPollTimer);
     clearInterval(state.waCountdownTimer);
+    if (view === "settings") {
+      switchSettingsTab(subTab || state.settingsTab || "mcp");
+      return;
+    }
     loadViewData(view);
   }
+  window.xiaodeskSwitchView = switchView;
+  window.xiaodeskSwitchSettingsTab = switchSettingsTab;
 
   async function loadViewData(view) {
     try {
       if (view === "dashboard") return await loadDashboard();
       if (view === "automation") return await loadAutomation();
-      if (view === "ego") return await loadEgoSpaces();
       if (view === "files") return await loadFiles();
-      if (view === "whatsapp") {
-        await loadWhatsApp();
-        state.waPollTimer = setInterval(() => {
-          if (state.view === "whatsapp") loadWhatsApp().catch(() => {});
-        }, 1500);
-        state.waCountdownTimer = setInterval(renderWaCountdown, 1000);
-        return;
-      }
       if (view === "memory") return await loadMemoryLogs();
       if (view === "chatlog") return await loadChatLogs(true);
       if (view === "storage") return await loadStorage();
@@ -2559,6 +2594,31 @@
       renderMcpBridgeCard(res.mcp_bridge, res.mcp_configured, res.total_tools);
       toast(`Pengaturan disimpan (${res.total_tools ?? "?"} MCP tools aktif).`);
       loadSettings();
+    });
+
+    // Unified 2-column Settings Hub controls
+    document.querySelectorAll("#settings-subnav .settings-nav-item").forEach((btn) => {
+      btn.addEventListener("click", () => switchSettingsTab(btn.dataset.setTab));
+    });
+    $("btn-set-save-ai")?.addEventListener("click", () => $("btn-set-save-all")?.click());
+    $("btn-set-save-general")?.addEventListener("click", () => $("btn-set-save-all")?.click());
+    $("btn-set-open-wizard")?.addEventListener("click", () => openSetupWizard());
+    $("btn-set-copy-mcp-json")?.addEventListener("click", safe(() => copyText($("set-mcp-json-snippet")?.textContent || "", "Config MCP untuk Antigravity / OpenCode disalin.")));
+    const AI_PRESETS = {
+      ollama: { url: "http://localhost:11434/v1", model: "qwen2.5:7b", label: "Ollama Lokal (Gratis)" },
+      gemini: { url: "https://generativelanguage.googleapis.com/v1beta/openai/", model: "gemini-2.5-flash", label: "Gemini API (Free Tier)" },
+      groq: { url: "https://api.groq.com/openai/v1", model: "llama-3.3-70b-versatile", label: "Groq (Super Cepat)" },
+      openrouter: { url: "https://openrouter.ai/api/v1", model: "google/gemini-2.5-flash:free", label: "OpenRouter (Free)" },
+      openai: { url: "https://api.openai.com/v1", model: "gpt-4o-mini", label: "OpenAI" },
+    };
+    document.querySelectorAll("[data-ai-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const p = AI_PRESETS[btn.dataset.aiPreset];
+        if (!p) return;
+        if ($("set-llm-url")) $("set-llm-url").value = p.url;
+        if ($("set-llm-model")) $("set-llm-model").value = p.model;
+        toast(`Preset ${p.label} diisi. Tambahkan API Key bila perlu lalu klik Simpan Pengaturan AI.`);
+      });
     });
 
     // Real-time cross-menu sync loop (non-disruptive, guarded against overlap)

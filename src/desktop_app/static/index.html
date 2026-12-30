@@ -35,26 +35,17 @@
           <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M7.5 11.2 16.5 6.8M7.5 12.8l9 4.4"/></svg>
           <span>Automation</span>
         </button>
-        <button class="nav-item" data-view="ego">
-          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
-          <span>Ego Lite &amp; Spaces</span>
-        </button>
-
-        <div class="nav-group">Operasional</div>
-        <button class="nav-item" data-view="files">
-          <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
-          <span>File &amp; Output</span>
-        </button>
         <button class="nav-item" data-view="recordings">
           <svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3M8 22h8"/></svg>
           <span>Perekaman</span>
           <span class="nav-dot" id="rec-nav-dot" title="Status Receiver Perekaman" aria-label="Status Receiver Perekaman"></span>
         </button>
-        <button class="nav-item" data-view="whatsapp">
-          <svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-12.5 7.5L3 20.5l1.6-5.2A8.5 8.5 0 1 1 21 11.5z"/></svg>
-          <span>WhatsApp</span>
-          <span class="nav-dot" id="wa-nav-dot" title="Status WhatsApp: Terputus" aria-label="Status WhatsApp: Terputus"></span>
+        <button class="nav-item" data-view="files">
+          <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+          <span>File &amp; Output</span>
         </button>
+
+        <div class="nav-group">Aktivitas</div>
         <button class="nav-item" data-view="memory">
           <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h14"/></svg>
           <span>Memori &amp; Log</span>
@@ -63,12 +54,12 @@
           <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg>
           <span>Log Percakapan</span>
         </button>
-
-        <div class="nav-group">Sistem</div>
         <button class="nav-item" data-view="storage">
           <svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7"/></svg>
           <span>Penyimpanan</span>
         </button>
+
+        <div class="nav-group">Sistem</div>
         <button class="nav-item" data-view="settings">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           <span>Pengaturan</span>
@@ -370,62 +361,7 @@
           </div>
         </section>
 
-        <!-- 3. EGO LITE & SPACES -->
-        <section class="view" id="view-ego">
-          <div class="card">
-            <div class="card-head">
-              <div>
-                <h2>Space Ego Lite Aktif</h2>
-                <p class="muted" style="font-size:12px;">Kelola fokus &amp; penutupan space dengan pengaman konfirmasi tab pengguna (<em>human-in-the-loop</em>).</p>
-              </div>
-              <div class="row-gap">
-                <button class="btn btn-sm btn-primary" id="btn-ego-refresh">Refresh Spaces</button>
-              </div>
-            </div>
-            <div id="ego-spaces-list" class="table-wrap"></div>
-          </div>
-
-          <div class="card" style="margin-top:12px;">
-            <div class="card-head">
-              <div>
-                <h2>Akun Google &amp; Profil Ego Lite</h2>
-                <p class="muted" style="font-size:12px;">Menampilkan seluruh email Google yang terdeteksi (Ego Lite &amp; Chrome/Edge). Pilihan <strong>Default</strong> selalu memakai sesi terakhir Ego Lite.</p>
-              </div>
-              <div class="row-gap">
-                <button class="btn btn-sm btn-soft" id="btn-ego-accounts-refresh">Refresh Akun</button>
-                <button class="btn btn-sm btn-primary" id="btn-ego-sync-all">Impor Semua Chrome</button>
-              </div>
-            </div>
-            <div id="ego-sync-wrap" class="ego-sync-wrap hidden">
-              <div class="ego-sync-head">
-                <span id="ego-sync-msg">Menyinkronkan akun Google...</span>
-                <strong id="ego-sync-pct">0%</strong>
-              </div>
-              <div class="bar-track"><div class="bar-fill" id="ego-sync-fill" style="width:0%"></div></div>
-            </div>
-            <div id="ego-accounts-list" class="table-wrap"></div>
-          </div>
-
-          <div class="card" style="margin-top:12px;">
-            <div class="card-head">
-              <div>
-                <h2>Akun Google Terdaftar (Registry)</h2>
-                <p class="muted" style="font-size:12px;">Daftarkan akun + label (mis. "Kuliah", "Pribadi") agar XiaoZhi selalu memilih profil yang benar lewat <code>ego.open(account=...)</code> — tidak bingung akun mana yang dipakai.</p>
-              </div>
-              <div class="row-gap">
-                <button class="btn btn-sm btn-soft" id="btn-acc-refresh">Refresh Daftar</button>
-                <button class="btn btn-sm btn-soft" id="btn-acc-import">Impor dari Profil Ego</button>
-              </div>
-            </div>
-            <div class="row-gap" style="flex-wrap:wrap;margin-bottom:8px;align-items:flex-end;">
-              <input id="acc-label" class="input input-sm" placeholder="Label (mis. Kuliah)" style="max-width:180px;" />
-              <select id="acc-profile-select" class="input input-sm" style="max-width:320px;"></select>
-              <label class="muted" style="font-size:12px;display:flex;align-items:center;gap:6px;"><input type="checkbox" id="acc-default" /> Jadikan default</label>
-              <button class="btn btn-sm btn-primary" id="btn-acc-add">+ Simpan Akun</button>
-            </div>
-            <div id="accounts-registry-list" class="table-wrap"></div>
-          </div>
-        </section>
+        <!-- (Ego Lite & Spaces dipindahkan ke Pengaturan -> Browser & Akun Google / Kelola Space) -->
 
         <!-- 4. FILE & OUTPUT (SQLite FTS5) -->
         <section class="view" id="view-files">
@@ -457,54 +393,7 @@
           </div>
         </section>
 
-        <!-- 5. WHATSAPP (Output-Only, 1 Nomor) -->
-        <section class="view" id="view-whatsapp">
-          <div class="two-col">
-            <div class="card">
-              <div class="card-head">
-                <div>
-                  <h2>Koneksi WhatsApp (Output-Only)</h2>
-                  <p class="muted" style="font-size:12px;">Khusus <strong>1 nomor</strong> untuk menerima output hasil XiaoDesk. Pesan masuk diabaikan &amp; tidak disimpan.</p>
-                </div>
-                <span class="status-pill" id="wa-status-pill">Terputus</span>
-              </div>
-              <div class="tab-bar" role="tablist" aria-label="Metode pairing WhatsApp">
-                <button class="tab-btn active" role="tab" aria-selected="true" data-wa-tab="qr">QR Code</button>
-                <button class="tab-btn" role="tab" aria-selected="false" data-wa-tab="code">Pairing Code (8 Digit)</button>
-              </div>
-              <div id="wa-pane-qr" class="wa-pane">
-                <div class="qr-box" id="wa-qr-box"><div>Klik <strong>Mulai Pair QR</strong> lalu scan dari HP → WhatsApp → Perangkat Tertaut.</div></div>
-                <div class="wa-timer hidden" id="wa-qr-timer"></div>
-                <div><button class="btn btn-primary" id="btn-wa-start-qr">Mulai Pair QR</button></div>
-              </div>
-              <div id="wa-pane-code" class="wa-pane hidden">
-                <label class="field-lbl">Nomor WhatsApp (format 628xxx atau 08xxx)</label>
-                <input class="input" id="wa-phone-input" placeholder="6281234567890" />
-                <div class="pair-code-box hidden" id="wa-pair-code-box">---- ----</div>
-                <div class="wa-timer hidden" id="wa-code-timer" style="margin-top:8px;"></div>
-                <div style="margin-top:10px;"><button class="btn btn-primary" id="btn-wa-start-code">Minta Pairing Code</button></div>
-              </div>
-              <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
-                <label class="field-lbl" style="margin-top:0;">Kirim File Output ke WhatsApp</label>
-                <div class="muted" id="wa-send-hint" style="font-size:11.5px;margin-bottom:6px;">Hubungkan WhatsApp terlebih dahulu untuk mengirim file atau pesan tes.</div>
-                <div class="row-gap nowrap" style="margin-bottom:10px;">
-                  <select class="input input-sm input-flex" id="wa-file-select" disabled><option value="">Pilih file dari Output...</option></select>
-                  <button class="btn btn-sm btn-primary" id="btn-wa-send-file" style="flex-shrink:0;" disabled>Kirim File</button>
-                </div>
-                <div class="row-gap">
-                  <button class="btn btn-sm btn-soft" id="btn-wa-test" disabled>Kirim Pesan Tes</button>
-                  <button class="btn btn-sm btn-danger" id="btn-wa-disconnect" disabled>Putuskan &amp; Hapus Sesi</button>
-                </div>
-              </div>
-              <div class="muted" id="wa-msg" style="font-size:12px;margin-top:10px;"></div>
-            </div>
-
-            <div class="card">
-              <h2>Riwayat Pengiriman Output</h2>
-              <div id="wa-deliveries-wrap" class="table-wrap" style="margin-top:10px;"></div>
-            </div>
-          </div>
-        </section>
+        <!-- (WhatsApp dipindahkan ke Pengaturan -> WhatsApp) -->
 
         <!-- 6. MEMORI & AKTIVITAS (+ Trace by ID) -->
         <section class="view" id="view-memory">
@@ -636,64 +525,369 @@
           </div>
         </section>
 
-        <!-- 8. PENGATURAN & KEAMANAN -->
+        <!-- 8. PENGATURAN TERPADU (2-Kolom: Sub-Menu Kiri + Panel Kanan) -->
         <section class="view" id="view-settings">
-          <div class="two-col">
-            <div class="card">
-              <h2>Koneksi MCP &amp; Keamanan</h2>
-              <label class="field-lbl">Status Endpoint Saat Ini</label>
-              <div class="mono-pill" id="set-mcp-preview">Belum diisi</div>
-              <label class="field-lbl">Ganti / Simpan MCP Endpoint (config.json lokal &amp; salinan DPAPI SQLite)</label>
-              <div class="secret-row">
-                <input class="input" id="set-mcp-input" type="password" placeholder="wss://api.xiaozhi.me/mcp/?token=..." />
-                <button class="btn btn-xs btn-soft" type="button" data-toggle-secret="set-mcp-input">Lihat</button>
-              </div>
-              <div class="row-gap" style="margin-top:10px;">
-                <button class="btn btn-sm btn-primary" id="btn-set-save-mcp">Simpan Endpoint</button>
-                <button class="btn btn-sm btn-danger" id="btn-set-del-mcp">Hapus MCP</button>
-                <span class="muted" style="font-size:11px;">Khusus URL MCP</span>
+          <div class="settings-shell">
+            <aside class="settings-nav" id="settings-subnav" aria-label="Kategori Pengaturan">
+              <div class="settings-nav-title">Konfigurasi</div>
+              <button class="settings-nav-item active" type="button" data-set-tab="mcp">
+                <svg viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+                <span>MCP &amp; Xiaozhi</span>
+              </button>
+              <button class="settings-nav-item" type="button" data-set-tab="ai">
+                <svg viewBox="0 0 24 24"><path d="M12 3l2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5z"/></svg>
+                <span>AI &amp; API Key</span>
+              </button>
+              <button class="settings-nav-item" type="button" data-set-tab="recordings">
+                <svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3M8 22h8"/></svg>
+                <span>Perekaman &amp; Model Lokal</span>
+              </button>
+              <button class="settings-nav-item" type="button" data-set-tab="google">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+                <span>Ego Lite &amp; Akun Google</span>
+              </button>
+              <button class="settings-nav-item" type="button" data-set-tab="spaces">
+                <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+                <span>Kelola Space</span>
+              </button>
+              <button class="settings-nav-item" type="button" data-set-tab="whatsapp">
+                <svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-12.5 7.5L3 20.5l1.6-5.2A8.5 8.5 0 1 1 21 11.5z"/></svg>
+                <span>WhatsApp</span>
+                <span class="nav-dot" id="wa-nav-dot" title="Status WhatsApp: Terputus" aria-label="Status WhatsApp: Terputus"></span>
+              </button>
+              <button class="settings-nav-item" type="button" data-set-tab="general">
+                <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <span>Umum &amp; Keamanan</span>
+              </button>
+            </aside>
+
+            <div class="settings-main">
+              <!-- PANE 1: MCP & XIAOZHI -->
+              <div class="settings-pane active" id="set-pane-mcp">
+                <div class="card">
+                  <h2>Koneksi MCP Xiaozhi</h2>
+                  <p class="muted" style="font-size:13px;margin-top:4px;">Sambungkan perangkat Xiaozhi ESP32 ke XiaoDesk lewat endpoint MCP resmi.</p>
+                  <label class="field-lbl">Status Endpoint Saat Ini</label>
+                  <div class="mono-pill" id="set-mcp-preview">Belum diisi</div>
+                  <label class="field-lbl">Ganti / Simpan MCP Endpoint (config.json lokal &amp; salinan DPAPI SQLite)</label>
+                  <div class="secret-row">
+                    <input class="input" id="set-mcp-input" type="password" placeholder="wss://api.xiaozhi.me/mcp/?token=..." />
+                    <button class="btn btn-sm btn-soft" type="button" data-toggle-secret="set-mcp-input">Lihat</button>
+                  </div>
+                  <div class="row-gap" style="margin-top:12px;">
+                    <button class="btn btn-sm btn-primary" id="btn-set-save-mcp">Simpan Endpoint</button>
+                    <button class="btn btn-sm btn-danger" id="btn-set-del-mcp">Hapus MCP</button>
+                    <span class="muted" style="font-size:12px;">Khusus URL MCP</span>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <h2>Namespace Tool MCP</h2>
+                  <p class="muted" style="font-size:13px;margin-top:4px;">Pilih modul tool yang diizinkan diakses oleh Xiaozhi / klien MCP.</p>
+                  <div id="set-ns-grid" class="ns-grid" style="margin-top:10px;"></div>
+                  <div style="margin-top:14px;display:flex;justify-content:flex-end;">
+                    <button class="btn btn-primary" id="btn-set-save-all">Simpan Pengaturan MCP &amp; Sistem</button>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <div class="card-head">
+                    <div>
+                      <h2>Hubungkan ke Google Antigravity / OpenCode (MCP)</h2>
+                      <p class="muted" style="font-size:13px;margin-top:4px;">Salin blok JSON berikut ke <code>~/.gemini/config/mcp_config.json</code> (Antigravity) atau konfigurasi MCP OpenCode.</p>
+                    </div>
+                    <button class="btn btn-sm btn-primary" id="btn-set-copy-mcp-json" type="button">Salin Config MCP</button>
+                  </div>
+                  <pre class="mcp-snippet-box" id="set-mcp-json-snippet">{
+  "mcpServers": {
+    "xiaodesk": {
+      "command": "python",
+      "args": ["C:\\Users\\frank\\xiaodesk\\main.py", "mcp"]
+    }
+  }
+}</pre>
+                </div>
               </div>
 
-              <div class="field-lbl" style="margin-top:18px;align-items:center;">
-                <span>Folder Whitelist (Node Folder/File)</span>
-                <button class="btn btn-xs btn-soft" id="btn-set-add-folder" type="button">+ Tambah Folder</button>
-              </div>
-              <p class="muted" style="font-size:11.5px;margin-bottom:6px;">Satu path folder per baris. Mencegah node Automation membaca folder di luar izin Anda.</p>
-              <textarea class="input" id="set-whitelist" rows="4" placeholder="C:\Users\nama\Downloads"></textarea>
+              <!-- PANE 2: AI & API KEY -->
+              <div class="settings-pane" id="set-pane-ai">
+                <div class="card">
+                  <h2>AI Provider &amp; API Key (OpenAI-Compatible)</h2>
+                  <p class="muted" style="font-size:13px;margin-top:4px;">Dipakai untuk ringkasan rekaman, node <strong>Prompt</strong>, dan <strong>Slash Skill</strong>. Pilih preset cepat atau isi manual.</p>
+                  <div class="ai-preset-row">
+                    <button class="ai-preset-btn" type="button" data-ai-preset="ollama">Ollama Lokal (Gratis)</button>
+                    <button class="ai-preset-btn" type="button" data-ai-preset="gemini">Gemini API (Free Tier)</button>
+                    <button class="ai-preset-btn" type="button" data-ai-preset="groq">Groq (Super Cepat)</button>
+                    <button class="ai-preset-btn" type="button" data-ai-preset="openrouter">OpenRouter (Free)</button>
+                    <button class="ai-preset-btn" type="button" data-ai-preset="openai">OpenAI</button>
+                  </div>
+                  <label class="field-lbl">Base URL (OpenAI-compatible)</label>
+                  <input class="input" id="set-llm-url" placeholder="https://api.openai.com/v1" />
+                  <label class="field-lbl">Model</label>
+                  <input class="input" id="set-llm-model" placeholder="gpt-4o-mini" />
+                  <label class="field-lbl">API Key (Terenkripsi DPAPI) <span id="set-llm-set" class="muted"></span></label>
+                  <div class="secret-row">
+                    <input class="input" id="set-llm-key" type="password" placeholder="sk-... / AIza... / gsk_... (kosong untuk Ollama lokal)" />
+                    <button class="btn btn-sm btn-soft" type="button" data-toggle-secret="set-llm-key">Lihat</button>
+                  </div>
+                  <div style="margin-top:16px;display:flex;justify-content:flex-end;">
+                    <button class="btn btn-primary" id="btn-set-save-ai" type="button">Simpan Pengaturan AI</button>
+                  </div>
+                </div>
 
-              <div class="row-gap" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);justify-content:space-between;">
-                <span class="muted" style="font-size:12px;">Versi Aplikasi: <strong id="set-version-text">v1.0.0</strong></span>
-                <button class="btn btn-xs btn-soft" id="btn-set-check-update">Cek Pembaruan</button>
-              </div>
-              <div class="row-gap" style="margin-top:10px;">
-                <label><input type="checkbox" id="set-autostart" /> Jalankan saat Windows nyala</label>
-              </div>
-              <div class="row-gap" style="margin-top:6px;">
-                <label><input type="checkbox" id="set-tray" /> Minimize ke System Tray saat ditutup</label>
-              </div>
-              <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-                <span class="muted" style="font-size:11.5px;">Menutup jendela tidak memutus WhatsApp/MCP (berjalan di Worker).</span>
-                <button class="btn btn-xs btn-danger" id="btn-set-stop-worker" type="button">Hentikan Worker</button>
-              </div>
-            </div>
-
-            <div class="card">
-              <h2>API Key BYOK &amp; Namespace Tool</h2>
-              <p class="muted" style="font-size:12px;margin-top:2px;">Opsional — dipakai oleh node <strong>Prompt</strong> / <strong>Slash Skill</strong> untuk mengolah teks dengan LLM.</p>
-              <label class="field-lbl">Base URL (OpenAI-compatible)</label>
-              <input class="input" id="set-llm-url" placeholder="https://api.openai.com/v1" />
-              <label class="field-lbl">Model</label>
-              <input class="input" id="set-llm-model" placeholder="gpt-4o-mini" />
-              <label class="field-lbl">API Key (DPAPI) <span id="set-llm-set" class="muted"></span></label>
-              <div class="secret-row">
-                <input class="input" id="set-llm-key" type="password" placeholder="sk-..." />
-                <button class="btn btn-xs btn-soft" type="button" data-toggle-secret="set-llm-key">Lihat</button>
+                <div class="card">
+                  <h2>Catatan Koneksi Google Antigravity (Resmi &amp; Aman)</h2>
+                  <p class="muted" style="font-size:13px;margin-top:4px;">Untuk menggunakan akun Google Antigravity tanpa API key secara resmi dan aman dari pembatasan akun, gunakan <strong>Antigravity CLI (<code>agy -p</code>)</strong> atau hubungkan XiaoDesk sebagai <strong>MCP Server</strong> dari tab <em>MCP &amp; Xiaozhi</em>.</p>
+                </div>
               </div>
 
-              <h3 style="margin:16px 0 6px;">Namespace Tool MCP</h3>
-              <div id="set-ns-grid" class="ns-grid"></div>
-              <p class="muted" style="font-size:11px;margin-top:12px;">Menyimpan whitelist, autostart, system tray, API BYOK, &amp; namespace tool.</p>
-              <button class="btn btn-primary btn-block" id="btn-set-save-all" style="margin-top:6px;">Simpan Semua Pengaturan</button>
+              <!-- PANE 3: PEREKAMAN & MODEL LOKAL -->
+              <div class="settings-pane" id="set-pane-recordings">
+                <div class="card">
+                  <div class="card-head">
+                    <div>
+                      <h2>Link Perekaman ESP32 (Cloudflare Relay)</h2>
+                      <p class="muted" style="font-size:13px;margin-top:4px;">Tempel link di bawah sekali saja ke Captive Portal Wi-Fi Xiaozhi. Klik 2&times; tombol ESP32 untuk mulai merekam dari mana saja.</p>
+                    </div>
+                    <button class="btn btn-sm btn-soft" id="btn-rec-go-docs-cf" type="button">Panduan Terminal Cloudflare &rarr;</button>
+                  </div>
+                  <div class="rec-url-box" style="margin-top:8px;">
+                    <div class="rec-url-head">
+                      <span class="field-lbl" style="margin:0;">Link Perekaman Permanen (Kebal Restart)</span>
+                      <span class="muted" id="rec-relay-status" style="font-size:12.5px;">Memeriksa...</span>
+                    </div>
+                    <div class="row-gap" style="margin-top:10px;flex-wrap:wrap;">
+                      <input class="input" id="rec-esp32-url" readonly style="flex:1;min-width:260px;" placeholder="Menyiapkan link perekaman permanen..." />
+                      <button class="btn btn-sm btn-primary" id="btn-rec-copy-url" type="button">Salin Link</button>
+                      <button class="btn btn-sm btn-soft" id="btn-rec-generate" type="button" title="Buat link &amp; token baru">Generate Baru</button>
+                    </div>
+                  </div>
+                  <div class="row-gap" style="margin-top:10px;">
+                    <button class="btn btn-xs btn-soft" id="btn-rec-reveal" type="button">Tampilkan Token</button>
+                    <button class="btn btn-xs btn-soft" id="btn-rec-reconnect" type="button">Hubungkan Ulang Relay</button>
+                  </div>
+                </div>
+
+                <div class="card" id="rec-cfg-panel">
+                  <h2>Transkripsi Suara (Speech-to-Text) &amp; Model Lokal</h2>
+                  <p class="muted" style="font-size:13px;margin-top:4px;">Pilih engine cloud (Groq/OpenAI) atau model lokal <strong>faster-whisper</strong> agar transkrip rekaman berjalan 100% offline &amp; gratis.</p>
+                  <div class="row-gap" style="margin-top:10px;">
+                    <div style="flex:1;">
+                      <label class="field-lbl">Engine STT</label>
+                      <select class="input" id="rec-stt-engine">
+                        <option value="groq">Groq Whisper (whisper-large-v3-turbo • Super Cepat)</option>
+                        <option value="faster_whisper">Lokal (faster-whisper • Offline/Gratis)</option>
+                        <option value="openai">OpenAI / Custom Whisper API</option>
+                      </select>
+                    </div>
+                    <div style="flex:1;">
+                      <label class="field-lbl">Bahasa</label>
+                      <select class="input" id="rec-stt-lang">
+                        <option value="id">Bahasa Indonesia (id)</option>
+                        <option value="en">English (en)</option>
+                        <option value="auto">Deteksi Otomatis</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div id="rec-local-stt-box" class="hidden" style="margin-top:14px;padding:14px;border:1px solid var(--border);border-radius:10px;background:var(--canvas);">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                      <div style="min-width:220px;flex:1;">
+                        <div style="font-size:13.5px;font-weight:600;">STT Lokal Offline (faster-whisper • int8 CPU)</div>
+                        <div class="muted" id="rec-local-stt-status" style="font-size:12.5px;margin-top:3px;">Memeriksa status STT lokal...</div>
+                      </div>
+                      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <select class="input input-sm" id="rec-local-stt-model" style="width:auto;min-width:230px;">
+                          <option value="small">small (~486 MB • Direkomendasikan)</option>
+                          <option value="base">base (~145 MB • Lebih Ringan)</option>
+                          <option value="tiny">tiny (~75 MB • Super Ringan)</option>
+                          <option value="medium">medium (~1.5 GB • Ekstra Akurat)</option>
+                        </select>
+                        <button class="btn btn-sm btn-primary" id="btn-rec-install-local-stt" type="button">Pasang STT Lokal (1 Klik)</button>
+                      </div>
+                    </div>
+                    <div id="rec-local-stt-progress-wrap" class="hidden" style="margin-top:12px;">
+                      <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:5px;">
+                        <span id="rec-local-stt-progress-label" class="muted">Menyiapkan unduhan...</span>
+                        <span id="rec-local-stt-progress-pct" style="font-weight:600;color:var(--accent);">0%</span>
+                      </div>
+                      <div style="width:100%;height:8px;background:rgba(109,40,217,0.14);border-radius:999px;overflow:hidden;">
+                        <div id="rec-local-stt-progress-bar" style="width:0%;height:100%;background:var(--accent);border-radius:999px;transition:width 0.3s ease;"></div>
+                      </div>
+                    </div>
+                    <div id="rec-local-stt-models-wrap" style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--border);">
+                      <div style="font-size:12.5px;font-weight:600;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
+                        <span>Model Terunduh di Komputer Ini</span>
+                        <span id="rec-local-stt-total-disk" class="muted" style="font-weight:400;"></span>
+                      </div>
+                      <div id="rec-local-stt-models-list" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+                    </div>
+                  </div>
+                  <div id="rec-cloud-stt-fields">
+                    <label class="field-lbl">API Key STT (Terenkripsi DPAPI — untuk Groq/OpenAI)</label>
+                    <input class="input" id="rec-stt-key" type="password" placeholder="gsk_... atau sk-... (kosongkan jika tidak ubah)" />
+                    <div class="row-gap" style="margin-top:10px;">
+                      <div style="flex:1;">
+                        <label class="field-lbl">Model (Opsional)</label>
+                        <input class="input" id="rec-stt-model" placeholder="whisper-large-v3-turbo / small" />
+                      </div>
+                      <div style="flex:1;">
+                        <label class="field-lbl">Custom Endpoint (Opsional)</label>
+                        <input class="input" id="rec-stt-url" placeholder="https://api.groq.com/..." />
+                      </div>
+                    </div>
+                  </div>
+                  <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;margin-top:14px;cursor:pointer;">
+                    <input type="checkbox" id="rec-stt-auto" />
+                    <span>Transkrip otomatis ke teks begitu rekaman selesai masuk</span>
+                  </label>
+                  <div style="margin-top:16px;display:flex;justify-content:flex-end;">
+                    <button class="btn btn-primary" id="btn-rec-save-cfg" type="button">Simpan Pengaturan Perekaman</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- PANE 4: BROWSER EGO LITE & AKUN GOOGLE -->
+              <div class="settings-pane" id="set-pane-google">
+                <div class="card">
+                  <div class="card-head">
+                    <div>
+                      <h2>Akun Google &amp; Profil Ego Lite</h2>
+                      <p class="muted" style="font-size:13px;margin-top:4px;">Menampilkan seluruh email Google yang terdeteksi (Ego Lite &amp; Chrome/Edge). Pilihan <strong>Default</strong> selalu memakai sesi terakhir Ego Lite.</p>
+                    </div>
+                    <div class="row-gap">
+                      <button class="btn btn-sm btn-soft" id="btn-ego-accounts-refresh">Refresh Akun</button>
+                      <button class="btn btn-sm btn-primary" id="btn-ego-sync-all">Impor Semua Chrome</button>
+                    </div>
+                  </div>
+                  <div id="ego-sync-wrap" class="ego-sync-wrap hidden">
+                    <div class="ego-sync-head">
+                      <span id="ego-sync-msg">Menyinkronkan akun Google...</span>
+                      <strong id="ego-sync-pct">0%</strong>
+                    </div>
+                    <div class="bar-track"><div class="bar-fill" id="ego-sync-fill" style="width:0%"></div></div>
+                  </div>
+                  <div id="ego-accounts-list" class="table-wrap"></div>
+                </div>
+
+                <div class="card">
+                  <div class="card-head">
+                    <div>
+                      <h2>Pendaftaran Akun Google (Registry)</h2>
+                      <p class="muted" style="font-size:13px;margin-top:4px;">Daftarkan akun + label (mis. "Kuliah", "Pribadi") agar XiaoZhi selalu memilih profil yang benar lewat <code>ego.open(account=...)</code>.</p>
+                    </div>
+                    <div class="row-gap">
+                      <button class="btn btn-sm btn-soft" id="btn-acc-refresh">Refresh Daftar</button>
+                      <button class="btn btn-sm btn-soft" id="btn-acc-import">Impor dari Profil Ego</button>
+                    </div>
+                  </div>
+                  <div class="row-gap" style="flex-wrap:wrap;margin-bottom:10px;align-items:center;">
+                    <input id="acc-label" class="input input-sm" placeholder="Label (mis. Kuliah)" style="max-width:190px;" />
+                    <select id="acc-profile-select" class="input input-sm" style="max-width:320px;"></select>
+                    <label class="muted" style="font-size:13px;display:flex;align-items:center;gap:6px;"><input type="checkbox" id="acc-default" /> Jadikan default</label>
+                    <button class="btn btn-sm btn-primary" id="btn-acc-add">+ Simpan Akun</button>
+                  </div>
+                  <div id="accounts-registry-list" class="table-wrap"></div>
+                </div>
+              </div>
+
+              <!-- PANE 5: KELOLA SPACE -->
+              <div class="settings-pane" id="set-pane-spaces">
+                <div class="card">
+                  <div class="card-head">
+                    <div>
+                      <h2>Kelola Space Ego Lite Aktif</h2>
+                      <p class="muted" style="font-size:13px;margin-top:4px;">Kelola fokus &amp; penutupan space dengan pengaman konfirmasi tab pengguna (<em>human-in-the-loop</em>).</p>
+                    </div>
+                    <div class="row-gap">
+                      <button class="btn btn-sm btn-primary" id="btn-ego-refresh">Refresh Spaces</button>
+                    </div>
+                  </div>
+                  <div id="ego-spaces-list" class="table-wrap"></div>
+                </div>
+              </div>
+
+              <!-- PANE 6: WHATSAPP -->
+              <div class="settings-pane" id="set-pane-whatsapp">
+                <div class="card">
+                  <div class="card-head">
+                    <div>
+                      <h2>Koneksi WhatsApp (Output-Only)</h2>
+                      <p class="muted" style="font-size:13px;margin-top:4px;">Khusus <strong>1 nomor</strong> untuk menerima output hasil XiaoDesk. Pesan masuk diabaikan &amp; tidak disimpan.</p>
+                    </div>
+                    <span class="status-pill" id="wa-status-pill">Terputus</span>
+                  </div>
+                  <div class="tab-bar" role="tablist" aria-label="Metode pairing WhatsApp">
+                    <button class="tab-btn active" role="tab" aria-selected="true" data-wa-tab="qr">QR Code</button>
+                    <button class="tab-btn" role="tab" aria-selected="false" data-wa-tab="code">Pairing Code (8 Digit)</button>
+                  </div>
+                  <div id="wa-pane-qr" class="wa-pane">
+                    <div class="qr-box" id="wa-qr-box"><div>Klik <strong>Mulai Pair QR</strong> lalu scan dari HP &rarr; WhatsApp &rarr; Perangkat Tertaut.</div></div>
+                    <div class="wa-timer hidden" id="wa-qr-timer"></div>
+                    <div><button class="btn btn-primary" id="btn-wa-start-qr">Mulai Pair QR</button></div>
+                  </div>
+                  <div id="wa-pane-code" class="wa-pane hidden">
+                    <label class="field-lbl">Nomor WhatsApp (format 628xxx atau 08xxx)</label>
+                    <input class="input" id="wa-phone-input" placeholder="6281234567890" />
+                    <div class="pair-code-box hidden" id="wa-pair-code-box">---- ----</div>
+                    <div class="wa-timer hidden" id="wa-code-timer" style="margin-top:8px;"></div>
+                    <div style="margin-top:10px;"><button class="btn btn-primary" id="btn-wa-start-code">Minta Pairing Code</button></div>
+                  </div>
+                  <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
+                    <label class="field-lbl" style="margin-top:0;">Kirim File Output ke WhatsApp</label>
+                    <div class="muted" id="wa-send-hint" style="font-size:12.5px;margin-bottom:8px;">Hubungkan WhatsApp terlebih dahulu untuk mengirim file atau pesan tes.</div>
+                    <div class="row-gap nowrap" style="margin-bottom:10px;">
+                      <select class="input input-sm input-flex" id="wa-file-select" disabled><option value="">Pilih file dari Output...</option></select>
+                      <button class="btn btn-sm btn-primary" id="btn-wa-send-file" style="flex-shrink:0;" disabled>Kirim File</button>
+                    </div>
+                    <div class="row-gap">
+                      <button class="btn btn-sm btn-soft" id="btn-wa-test" disabled>Kirim Pesan Tes</button>
+                      <button class="btn btn-sm btn-danger" id="btn-wa-disconnect" disabled>Putuskan &amp; Hapus Sesi</button>
+                    </div>
+                  </div>
+                  <div class="muted" id="wa-msg" style="font-size:12.5px;margin-top:10px;"></div>
+                </div>
+
+                <div class="card">
+                  <h2>Riwayat Pengiriman Output</h2>
+                  <div id="wa-deliveries-wrap" class="table-wrap" style="margin-top:10px;"></div>
+                </div>
+              </div>
+
+              <!-- PANE 7: UMUM & KEAMANAN -->
+              <div class="settings-pane" id="set-pane-general">
+                <div class="card">
+                  <h2>Folder Whitelist &amp; Sistem</h2>
+                  <div class="field-lbl" style="align-items:center;">
+                    <span>Folder Whitelist (Node Folder/File)</span>
+                    <button class="btn btn-xs btn-soft" id="btn-set-add-folder" type="button">+ Tambah Folder</button>
+                  </div>
+                  <p class="muted" style="font-size:12.5px;margin-bottom:8px;">Satu path folder per baris. Mencegah node Automation membaca folder di luar izin Anda.</p>
+                  <textarea class="input" id="set-whitelist" rows="4" placeholder="C:\Users\nama\Downloads"></textarea>
+
+                  <div class="row-gap" style="margin-top:14px;">
+                    <label style="font-size:13.5px;display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="set-autostart" /> Jalankan saat Windows nyala</label>
+                  </div>
+                  <div class="row-gap" style="margin-top:8px;">
+                    <label style="font-size:13.5px;display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="set-tray" /> Minimize ke System Tray saat ditutup</label>
+                  </div>
+
+                  <div style="margin-top:16px;display:flex;justify-content:flex-end;">
+                    <button class="btn btn-primary" id="btn-set-save-general" type="button">Simpan Pengaturan Umum</button>
+                  </div>
+
+                  <div class="row-gap" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);justify-content:space-between;flex-wrap:wrap;">
+                    <span class="muted" style="font-size:13px;">Versi Aplikasi: <strong id="set-version-text">v1.0.0</strong></span>
+                    <div class="row-gap">
+                      <button class="btn btn-sm btn-soft" id="btn-set-open-wizard" type="button">Buka Wizard Penyiapan</button>
+                      <button class="btn btn-sm btn-soft" id="btn-set-check-update" type="button">Cek Pembaruan</button>
+                    </div>
+                  </div>
+                  <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                    <span class="muted" style="font-size:12.5px;">Menutup jendela tidak memutus WhatsApp/MCP (berjalan di Worker).</span>
+                    <button class="btn btn-sm btn-danger" id="btn-set-stop-worker" type="button">Hentikan Worker</button>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -891,126 +1085,18 @@
         <!-- VIEW: PEREKAMAN SUARA (ESP32 & PC) -->
         <section class="view" id="view-recordings">
           <div class="card" style="margin-bottom:14px;">
-            <div class="card-head">
+            <div class="card-head" style="margin-bottom:0;">
               <div>
-                <h3>Link Perekaman ESP32 (Cloudflare Relay)</h3>
-                <div class="muted" style="font-size:12px;margin-top:2px;">
-                  Tempel link di bawah sekali saja ke Captive Portal Wi-Fi Xiaozhi. Klik 2&times; tombol ESP32 untuk mulai merekam dari mana saja, klik 2&times; lagi untuk simpan.
+                <h2>Perekaman Suara (ESP32 &amp; PC)</h2>
+                <div class="muted" style="font-size:13px;margin-top:3px;">
+                  Putar ulang, cari, dan transkrip rekaman. Link Cloudflare Relay &amp; model STT lokal kini diatur terpusat di <strong>Pengaturan</strong>.
                 </div>
               </div>
               <div class="row-gap">
                 <span class="rec-live-pill" id="rec-live-badge">Standby</span>
                 <button class="btn btn-sm btn-primary" id="btn-rec-pc-toggle" type="button">Rekam dari PC</button>
                 <button class="btn btn-sm btn-soft" id="btn-rec-open-folder" type="button">Buka Folder</button>
-              </div>
-            </div>
-
-            <div style="margin-top:10px;padding:9px 12px;border:1px solid var(--border);border-radius:10px;background:var(--bg-subtle,rgba(124,58,237,0.05));display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-              <div style="font-size:12px;flex:1;min-width:220px;">
-                <strong>Baru pertama kali mengaktifkan perekaman?</strong>
-                <span class="muted"> Buka halaman <strong>Dokumentasi</strong> untuk menyalin kode login &amp; deploy Cloudflare Relay yang siap tempel di terminal.</span>
-              </div>
-              <button class="btn btn-xs btn-soft" id="btn-rec-go-docs-cf" type="button">Buka Panduan Terminal Cloudflare &rarr;</button>
-            </div>
-
-            <div class="rec-url-box" style="margin-top:10px;">
-              <div class="rec-url-head">
-                <span class="field-lbl" style="margin:0;">Link Perekaman Permanen (Kebal Restart)</span>
-                <span class="muted" id="rec-relay-status" style="font-size:11.5px;">Memeriksa...</span>
-              </div>
-              <div class="row-gap" style="margin-top:8px;flex-wrap:wrap;">
-                <input class="input input-sm" id="rec-esp32-url" readonly style="flex:1;min-width:260px;" placeholder="Menyiapkan link perekaman permanen..." />
-                <button class="btn btn-sm btn-primary" id="btn-rec-copy-url" type="button">Salin Link</button>
-                <button class="btn btn-sm btn-soft" id="btn-rec-generate" type="button" title="Buat link &amp; token baru (link lama langsung tidak berlaku)">Generate Link Baru</button>
-              </div>
-            </div>
-
-            <div class="row-gap" style="margin-top:10px;justify-content:space-between;flex-wrap:wrap;">
-              <div class="row-gap">
-                <button class="btn btn-xs btn-soft" id="btn-rec-reveal" type="button">Tampilkan Token</button>
-                <button class="btn btn-xs btn-soft" id="btn-rec-reconnect" type="button">Hubungkan Ulang</button>
-              </div>
-              <button class="btn btn-xs btn-soft" id="btn-rec-toggle-cfg" type="button">Pengaturan Speech-to-Text &#9662;</button>
-            </div>
-
-            <div id="rec-cfg-panel" class="hidden" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
-              <div>
-
-                <div>
-                  <h4 style="margin:0 0 8px;font-size:13px;">Suara ke Teks (Speech-to-Text / STT)</h4>
-                  <div class="row-gap">
-                    <div style="flex:1;">
-                      <label class="field-lbl">Engine STT</label>
-                      <select class="input input-sm" id="rec-stt-engine">
-                        <option value="groq">Groq Whisper (whisper-large-v3-turbo • Super Cepat)</option>
-                        <option value="faster_whisper">Lokal (faster-whisper • Offline/Gratis)</option>
-                        <option value="openai">OpenAI / Custom Whisper API</option>
-                      </select>
-                    </div>
-                    <div style="flex:1;">
-                      <label class="field-lbl">Bahasa</label>
-                      <select class="input input-sm" id="rec-stt-lang">
-                        <option value="id">Bahasa Indonesia (id)</option>
-                        <option value="en">English (en)</option>
-                        <option value="auto">Deteksi Otomatis</option>
-                      </select>
-                    </div>
-                  </div>
-                  <div id="rec-local-stt-box" class="hidden" style="margin-top:10px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--bg-subtle,rgba(124,58,237,0.04));">
-                    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-                      <div style="min-width:200px;flex:1;">
-                        <div style="font-size:12px;font-weight:600;">STT Lokal Offline (faster-whisper • int8 CPU)</div>
-                        <div class="muted" id="rec-local-stt-status" style="font-size:11.5px;margin-top:2px;">Memeriksa status STT lokal...</div>
-                      </div>
-                      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                        <select class="input input-sm" id="rec-local-stt-model" style="width:auto;min-width:220px;">
-                          <option value="small">small (~486 MB • Direkomendasikan)</option>
-                          <option value="base">base (~145 MB • Lebih Ringan)</option>
-                          <option value="tiny">tiny (~75 MB • Super Ringan)</option>
-                          <option value="medium">medium (~1.5 GB • Ekstra Akurat)</option>
-                        </select>
-                        <button class="btn btn-sm btn-primary" id="btn-rec-install-local-stt" type="button">Pasang STT Lokal (1 Klik)</button>
-                      </div>
-                    </div>
-                    <div id="rec-local-stt-progress-wrap" class="hidden" style="margin-top:10px;">
-                      <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;margin-bottom:4px;">
-                        <span id="rec-local-stt-progress-label" class="muted">Menyiapkan unduhan...</span>
-                        <span id="rec-local-stt-progress-pct" style="font-weight:600;color:var(--accent,#7c3aed);">0%</span>
-                      </div>
-                      <div style="width:100%;height:7px;background:rgba(124,58,237,0.14);border-radius:999px;overflow:hidden;">
-                        <div id="rec-local-stt-progress-bar" style="width:0%;height:100%;background:var(--accent,#7c3aed);border-radius:999px;transition:width 0.3s ease;"></div>
-                      </div>
-                    </div>
-                    <div id="rec-local-stt-models-wrap" style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--border);">
-                      <div style="font-size:11px;font-weight:600;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;">
-                        <span>Model Terunduh di Komputer Ini</span>
-                        <span id="rec-local-stt-total-disk" class="muted" style="font-weight:400;"></span>
-                      </div>
-                      <div id="rec-local-stt-models-list" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
-                    </div>
-                  </div>
-                  <div id="rec-cloud-stt-fields">
-                    <label class="field-lbl" style="margin-top:8px;">API Key STT (Terenkripsi DPAPI — untuk Groq/OpenAI)</label>
-                    <input class="input input-sm" id="rec-stt-key" type="password" placeholder="gsk_... atau sk-... (kosongkan jika tidak ubah)" />
-                    <div class="row-gap" style="margin-top:8px;">
-                      <div style="flex:1;">
-                        <label class="field-lbl">Model (Opsional)</label>
-                        <input class="input input-sm" id="rec-stt-model" placeholder="whisper-large-v3-turbo / small" />
-                      </div>
-                      <div style="flex:1;">
-                        <label class="field-lbl">Custom Endpoint (Opsional)</label>
-                        <input class="input input-sm" id="rec-stt-url" placeholder="https://api.groq.com/..." />
-                      </div>
-                    </div>
-                  </div>
-                  <label style="display:flex;align-items:center;gap:6px;font-size:12px;margin-top:8px;cursor:pointer;">
-                    <input type="checkbox" id="rec-stt-auto" />
-                    <span>Transkrip otomatis ke teks begitu rekaman selesai masuk</span>
-                  </label>
-                </div>
-              </div>
-              <div style="margin-top:12px;display:flex;justify-content:flex-end;">
-                <button class="btn btn-sm btn-primary" id="btn-rec-save-cfg" type="button">Simpan Pengaturan Perekaman</button>
+                <button class="btn btn-sm btn-soft" id="btn-rec-open-settings" type="button">Atur Relay &amp; Model Lokal &rarr;</button>
               </div>
             </div>
           </div>
@@ -1128,12 +1214,12 @@
 
       <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px;">
         <!-- Step 1: Ego Lite Browser -->
-        <div style="border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:12px;background:rgba(255,255,255,0.025);">
+        <div style="border:1px solid var(--border);border-radius:10px;padding:14px;background:var(--canvas);">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
             <strong>1. Browser Ego Lite</strong>
             <span class="pill" id="wiz-ego-badge">Memeriksa...</span>
           </div>
-          <p class="muted" id="wiz-ego-desc" style="font-size:12px;margin:6px 0 8px 0;">
+          <p class="muted" id="wiz-ego-desc" style="font-size:13px;margin:6px 0 10px 0;">
             Browser khusus untuk automasi web &amp; AI agent dengan sesi login terisolasi.
           </p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -1144,12 +1230,12 @@
         </div>
 
         <!-- Step 2: Impor Akun & Data Browser -->
-        <div style="border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:12px;background:rgba(255,255,255,0.025);">
+        <div style="border:1px solid var(--border);border-radius:10px;padding:14px;background:var(--canvas);">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
             <strong>2. Impor Akun &amp; Data Browser (Chrome / Edge / Brave)</strong>
             <span class="pill" id="wiz-sync-badge">Belum Disinkronkan</span>
           </div>
-          <p class="muted" id="wiz-sync-desc" style="font-size:12px;margin:6px 0 8px 0;">
+          <p class="muted" id="wiz-sync-desc" style="font-size:13px;margin:6px 0 10px 0;">
             Salin bookmark, cookies, dan sesi login dari browser bawaan laptop ke Ego Lite secara aman di perangkat Anda. Tutup Chrome/Edge sebentar bila cookies terkunci.
           </p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -1158,12 +1244,12 @@
         </div>
 
         <!-- Step 3: Cloudflare Relay -->
-        <div style="border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:12px;background:rgba(255,255,255,0.025);">
+        <div style="border:1px solid var(--border);border-radius:10px;padding:14px;background:var(--canvas);">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
             <strong>3. Cloudflare Relay (Perekaman ESP32)</strong>
             <span class="pill" id="wiz-relay-badge">Memeriksa...</span>
           </div>
-          <p class="muted" id="wiz-relay-desc" style="font-size:12px;margin:6px 0 8px 0;">
+          <p class="muted" id="wiz-relay-desc" style="font-size:13px;margin:6px 0 10px 0;">
             Relay bawaan sudah siap pakai tanpa terminal. Jika ingin memakai akun Cloudflare sendiri, lihat panduan terminal di Dokumentasi.
           </p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -1173,21 +1259,21 @@
         </div>
 
         <!-- Step 4: STT Lokal Offline (Opsional) -->
-        <div style="border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:12px;background:rgba(255,255,255,0.025);">
+        <div style="border:1px solid var(--border);border-radius:10px;padding:14px;background:var(--canvas);">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
             <strong>4. Transkripsi Lokal Offline (Opsional)</strong>
             <span class="pill" id="wiz-stt-badge">Opsional</span>
           </div>
-          <p class="muted" id="wiz-stt-desc" style="font-size:12px;margin:6px 0 8px 0;">
+          <p class="muted" id="wiz-stt-desc" style="font-size:13px;margin:6px 0 10px 0;">
             Pasang engine <code>faster-whisper</code> (model <code>small</code>) untuk transkripsi rekaman rapat 100% offline tanpa kuota API.
           </p>
-          <div id="wiz-stt-progress-wrap" class="hidden" style="margin:6px 0 8px 0;">
-            <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;">
+          <div id="wiz-stt-progress-wrap" class="hidden" style="margin:6px 0 10px 0;">
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
               <span id="wiz-stt-progress-label" class="muted">Menyiapkan unduhan...</span>
               <span id="wiz-stt-progress-pct">0%</span>
             </div>
-            <div style="height:6px;border-radius:999px;background:rgba(255,255,255,0.1);overflow:hidden;">
-              <div id="wiz-stt-progress-fill" style="height:100%;width:0%;background:#A78BFA;transition:width 0.25s ease;"></div>
+            <div style="height:7px;border-radius:999px;background:rgba(109,40,217,0.14);overflow:hidden;">
+              <div id="wiz-stt-progress-fill" style="height:100%;width:0%;background:var(--accent);transition:width 0.25s ease;"></div>
             </div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -1196,7 +1282,7 @@
         </div>
       </div>
 
-      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);">
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;padding-top:12px;border-top:1px solid var(--border);">
         <button class="btn btn-soft" id="btn-wiz-later">Nanti Saja</button>
         <button class="btn btn-primary" id="btn-wiz-finish">Selesai &amp; Mulai Pakai XiaoDesk</button>
       </div>

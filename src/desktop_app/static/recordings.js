@@ -597,7 +597,17 @@
       }
     };
 
-    $("btn-rec-toggle-cfg").onclick = () => $("rec-cfg-panel")?.classList.toggle("hidden");
+    if ($("btn-rec-toggle-cfg")) {
+      $("btn-rec-toggle-cfg").onclick = () => $("rec-cfg-panel")?.classList.toggle("hidden");
+    }
+    if ($("btn-rec-open-settings")) {
+      $("btn-rec-open-settings").onclick = () => {
+        if (typeof window.xiaodeskSwitchView === "function") {
+          window.xiaodeskSwitchView("settings", "recordings");
+        }
+      };
+    }
+    window.xiaodeskLoadRecConfig = () => loadRecordings(true);
     if ($("btn-rec-go-docs-cf")) {
       $("btn-rec-go-docs-cf").onclick = () => {
         const docsNav = document.querySelector('#sidebar-nav .nav-item[data-view="docs"]');
