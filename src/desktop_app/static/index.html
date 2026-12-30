@@ -708,6 +708,7 @@
               </div>
               <div class="row-gap">
                 <button class="btn btn-sm btn-primary" id="btn-docs-recheck" type="button">Cek Ulang Status</button>
+                <button class="btn btn-sm btn-soft" id="btn-docs-open-wizard" type="button">Wizard Penyiapan</button>
                 <button class="btn btn-sm btn-soft" id="btn-docs-go-settings" type="button">Pengaturan MCP</button>
               </div>
             </div>
@@ -1111,6 +1112,94 @@
       <label class="field-lbl">Konten (Markdown / tabel / CSV untuk Excel)</label>
       <textarea class="input" id="doc-content" rows="6" placeholder="# Ringkasan&#10;- Poin 1&#10;- Poin 2"></textarea>
       <button class="btn btn-primary btn-block" id="btn-doc-submit" style="margin-top:12px;">Buat &amp; Simpan ke Output</button>
+    </div>
+  </div>
+
+  <!-- Modal: First-Run Setup Wizard (Ego Lite, Impor Akun, Cloudflare Relay, STT Lokal) -->
+  <div class="modal hidden" id="setup-wizard-modal" role="dialog" aria-modal="true" aria-labelledby="wiz-title">
+    <div class="modal-card" style="max-width:640px;width:94vw;max-height:88vh;overflow-y:auto;">
+      <div class="card-head" style="margin-bottom:6px;">
+        <div>
+          <h3 id="wiz-title" style="margin:0;">Penyiapan Awal XiaoDesk</h3>
+          <div class="muted" style="font-size:12px;margin-top:2px;">Lengkapi browser Ego Lite, impor akun, Cloudflare Relay, dan transkripsi lokal dalam 1 tempat.</div>
+        </div>
+        <button class="btn btn-xs btn-soft" id="btn-wiz-close">Tutup</button>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px;">
+        <!-- Step 1: Ego Lite Browser -->
+        <div style="border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:12px;background:rgba(255,255,255,0.025);">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <strong>1. Browser Ego Lite</strong>
+            <span class="pill" id="wiz-ego-badge">Memeriksa...</span>
+          </div>
+          <p class="muted" id="wiz-ego-desc" style="font-size:12px;margin:6px 0 8px 0;">
+            Browser khusus untuk automasi web &amp; AI agent dengan sesi login terisolasi.
+          </p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-xs btn-primary" id="btn-wiz-ego-download">Unduh Ego Lite</button>
+            <button class="btn btn-xs btn-soft" id="btn-wiz-ego-open">Buka Ego Lite</button>
+            <button class="btn btn-xs btn-soft" id="btn-wiz-ego-recheck">Cek Ulang</button>
+          </div>
+        </div>
+
+        <!-- Step 2: Impor Akun & Data Browser -->
+        <div style="border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:12px;background:rgba(255,255,255,0.025);">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <strong>2. Impor Akun &amp; Data Browser (Chrome / Edge / Brave)</strong>
+            <span class="pill" id="wiz-sync-badge">Belum Disinkronkan</span>
+          </div>
+          <p class="muted" id="wiz-sync-desc" style="font-size:12px;margin:6px 0 8px 0;">
+            Salin bookmark, cookies, dan sesi login dari browser bawaan laptop ke Ego Lite secara aman di perangkat Anda. Tutup Chrome/Edge sebentar bila cookies terkunci.
+          </p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-xs btn-primary" id="btn-wiz-sync-now">Impor Akun Browser Sekarang</button>
+          </div>
+        </div>
+
+        <!-- Step 3: Cloudflare Relay -->
+        <div style="border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:12px;background:rgba(255,255,255,0.025);">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <strong>3. Cloudflare Relay (Perekaman ESP32)</strong>
+            <span class="pill" id="wiz-relay-badge">Memeriksa...</span>
+          </div>
+          <p class="muted" id="wiz-relay-desc" style="font-size:12px;margin:6px 0 8px 0;">
+            Relay bawaan sudah siap pakai tanpa terminal. Jika ingin memakai akun Cloudflare sendiri, lihat panduan terminal di Dokumentasi.
+          </p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-xs btn-soft" id="btn-wiz-go-recordings">Buka Menu Perekaman</button>
+            <button class="btn btn-xs btn-soft" id="btn-wiz-go-docs-cf">Panduan Cloudflare Sendiri</button>
+          </div>
+        </div>
+
+        <!-- Step 4: STT Lokal Offline (Opsional) -->
+        <div style="border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:12px;background:rgba(255,255,255,0.025);">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <strong>4. Transkripsi Lokal Offline (Opsional)</strong>
+            <span class="pill" id="wiz-stt-badge">Opsional</span>
+          </div>
+          <p class="muted" id="wiz-stt-desc" style="font-size:12px;margin:6px 0 8px 0;">
+            Pasang engine <code>faster-whisper</code> (model <code>small</code>) untuk transkripsi rekaman rapat 100% offline tanpa kuota API.
+          </p>
+          <div id="wiz-stt-progress-wrap" class="hidden" style="margin:6px 0 8px 0;">
+            <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;">
+              <span id="wiz-stt-progress-label" class="muted">Menyiapkan unduhan...</span>
+              <span id="wiz-stt-progress-pct">0%</span>
+            </div>
+            <div style="height:6px;border-radius:999px;background:rgba(255,255,255,0.1);overflow:hidden;">
+              <div id="wiz-stt-progress-fill" style="height:100%;width:0%;background:#A78BFA;transition:width 0.25s ease;"></div>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-xs btn-soft" id="btn-wiz-install-stt">Pasang STT Lokal (small)</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);">
+        <button class="btn btn-soft" id="btn-wiz-later">Nanti Saja</button>
+        <button class="btn btn-primary" id="btn-wiz-finish">Selesai &amp; Mulai Pakai XiaoDesk</button>
+      </div>
     </div>
   </div>
 

@@ -2020,6 +2020,7 @@
     });
     $("btn-copy-prompt").onclick = safe(() => copyText(state.overview?.xiaozhi_prompt || "", "Instruksi xiaozhi.me disalin."));
     $("btn-docs-recheck")?.addEventListener("click", safe(async () => { await loadDocs(); toast("Status koneksi MCP, Ego Lite, WA & OfficeCLI diperbarui."); }));
+    $("btn-docs-open-wizard")?.addEventListener("click", () => openSetupWizard());
     $("btn-docs-go-settings")?.addEventListener("click", () => switchView("settings"));
     $("btn-docs-copy-prompt")?.addEventListener("click", safe(() => copyText(state.overview?.xiaozhi_prompt || $("docs-prompt-box")?.textContent || "", "Instruksi xiaozhi.me disalin — tempel di Configure > xiaozhi.me.")));
     $("btn-docs-open-ego")?.addEventListener("click", safe(async () => {
@@ -2031,6 +2032,196 @@
       await api("/api/ego/sync-accounts", { method: "POST", body: { mode: "import_all" } });
       toast("Sinkronisasi akun Chrome -> Ego Lite dimulai di latar belakang.");
       setTimeout(() => { if (state.view === "docs") loadDocs().catch(() => {}); }, 2500);
+    }));
+
+    // First-Run Setup Wizard
+    let _wizTimer = null;
+    function setWizBadge(id, text, tone) {
+      const el = $(id);
+      if (!el) return;
+      el.textContent = text;
+      el.className = "pill" + (tone ? " " + tone : "");
+    }
+    function stopWizPolling() {
+      if (_wizTimer) {
+        clearInterval(_wizTimer);
+        _wizTimer = null;
+      }
+    }
+    function startWizPolling() {
+      if (_wizTimer) return;
+      _wizTimer = setInterval(() => {
+        const modal = $("setup-wizard-modal");
+        if (!modal || modal.classList.contains("hidden")) {
+          stopWizPolling();
+          return;
+        }
+        refreshSetupWizard(false).catch(() => {});
+      }, 1500);
+    }
+    async function refreshSetupWizard(showErr = true) {
+      try {
+        const res = await api("/api/setup/status");
+        const st = res?.setup || res || {};
+        // 1. Ego Lite
+        if (st.ego_installed) {
+          setWizBadge("wiz-ego-badge", "Terpasang", "pill-ok");
+          const parts = [];
+          if (st.ego_gui_found) parts.push("Aplikasi Desktop");
+          if (st.ego_cli_found) parts.push("CLI");
+          $("wiz-ego-desc").textContent = "Ego Lite terdeteksi di perangkat ini (" + (parts.join(" + ") || "siap pakai") + ").";
+        } else {
+          setWizBadge("wiz-ego-badge", "Belum Terpasang", "pill-warn");
+          $("wiz-ego-desc").textContent = "Ego Lite belum ditemukan. Klik 'Unduh Ego Lite', jalankan installer-nya, lalu klik 'Cek Ulang'.";
+        }
+
+        // 2. Ego Sync
+        const sync = st.ego_sync || {};
+        const syncRunning = !!sync.running;
+        const importedCount = Number(sync.imported_count || 0);
+        const failedCount = Number(sync.failed_count || 0);
+        if (syncRunning) {
+          const pct = Math.max(0, Math.min(100, Number(sync.percent || 0)));
+          setWizBadge("wiz-sync-badge", "Mengimpor " + pct + "%", "pill-warn");
+          $("wiz-sync-desc").textContent = sync.message || "Sedang menyalin profil & cookies dari browser bawaan ke Ego Lite...";
+        } else if (importedCount > 0 && failedCount === 0) {
+          setWizBadge("wiz-sync-badge", "Tersinkron (" + importedCount + " akun)", "pill-ok");
+          $("wiz-sync-desc").textContent = sync.message || "Profil & sesi login browser berhasil disinkronkan ke Ego Lite.";
+        } else if (failedCount > 0 && importedCount === 0) {
+          setWizBadge("wiz-sync-badge", "Perlu Dicoba Lagi", "pill-warn");
+          $("wiz-sync-desc").textContent = sync.message || "Impor gagal — coba tutup Chrome/Edge terlebih dahulu lalu klik Impor lagi.";
+        } else if (sync.message) {
+          setWizBadge("wiz-sync-badge", "Siap Diimpor", "");
+          $("wiz-sync-desc").textContent = sync.message;
+        } else {
+          setWizBadge("wiz-sync-badge", "Belum Disinkronkan", "");
+          $("wiz-sync-desc").textContent = "Salin bookmark, cookies, dan sesi login dari Chrome/Edge/Brave ke Ego Lite secara aman di perangkat Anda.";
+        }
+        const btnSync = $("btn-wiz-sync-now");
+        if (btnSync) {
+          btnSync.disabled = syncRunning || !st.ego_installed;
+          btnSync.textContent = syncRunning ? "Sedang Mengimpor..." : "Impor Akun Browser Sekarang";
+        }
+
+        // 3. Cloudflare Relay
+        const relayStatus = String(st.relay_status || "").toLowerCase();
+        if (relayStatus === "connected") {
+          setWizBadge("wiz-relay-badge", "Relay Online", "pill-ok");
+          $("wiz-relay-desc").textContent = "Cloudflare Relay aktif dan terhubung (" + (st.relay_url || "default") + "). Siap menerima rekaman dari ESP32 tanpa perlu terminal.";
+        } else if (st.relay_configured) {
+          setWizBadge("wiz-relay-badge", relayStatus ? ("Status: " + relayStatus) : "Siap", "pill-warn");
+          $("wiz-relay-desc").textContent = "URL Relay sudah dikonfigurasi (" + (st.relay_url || "default") + "). Cek koneksi internet atau buka menu Perekaman.";
+        } else {
+          setWizBadge("wiz-relay-badge", "Belum Dikonfigurasi", "pill-warn");
+          $("wiz-relay-desc").textContent = "Buka Panduan Cloudflare Sendiri di Dokumentasi untuk menghubungkan Worker Anda.";
+        }
+
+        // 4. Local STT
+        const stt = st.local_stt || {};
+        const sttState = String(stt.state || "").toLowerCase();
+        const sttRunning = sttState === "installing" || sttState === "downloading" || sttState === "loading";
+        const wrap = $("wiz-stt-progress-wrap");
+        const fill = $("wiz-stt-progress-fill");
+        const lbl = $("wiz-stt-progress-label");
+        const pctEl = $("wiz-stt-progress-pct");
+        const btnStt = $("btn-wiz-install-stt");
+        if (sttRunning) {
+          const pct = Math.max(0, Math.min(100, Number(stt.progress_pct || 0)));
+          setWizBadge("wiz-stt-badge", "Memasang " + pct + "%", "pill-warn");
+          if (wrap) wrap.classList.remove("hidden");
+          if (fill) fill.style.width = pct + "%";
+          if (lbl) lbl.textContent = stt.message || "Mengunduh model faster-whisper...";
+          if (pctEl) pctEl.textContent = pct + "%";
+          if (btnStt) { btnStt.disabled = true; btnStt.textContent = "Sedang Memasang..."; }
+        } else {
+          if (wrap) wrap.classList.add("hidden");
+          const downloadedModels = Array.isArray(stt.models) ? stt.models.filter((m) => m && m.downloaded).map((m) => m.name) : [];
+          if (stt.pkg_installed && (stt.model_ready || downloadedModels.length > 0)) {
+            setWizBadge("wiz-stt-badge", "Siap (" + (downloadedModels.join(", ") || stt.active_model || "small") + ")", "pill-ok");
+            $("wiz-stt-desc").textContent = "STT Lokal faster-whisper sudah terpasang dan siap dipakai offline.";
+            if (btnStt) { btnStt.disabled = false; btnStt.textContent = "Terpasang (Cek di Perekaman)"; }
+          } else {
+            setWizBadge("wiz-stt-badge", "Opsional", "");
+            if (btnStt) { btnStt.disabled = false; btnStt.textContent = "Pasang STT Lokal (small)"; }
+          }
+        }
+
+        if (syncRunning || sttRunning) {
+          startWizPolling();
+        } else {
+          stopWizPolling();
+        }
+        return st;
+      } catch (e) {
+        if (showErr) toast(e.message || "Gagal memeriksa status penyiapan.", true);
+        return null;
+      }
+    }
+    function openSetupWizard() {
+      const modal = $("setup-wizard-modal");
+      if (!modal) return;
+      modal.classList.remove("hidden");
+      refreshSetupWizard(false);
+    }
+    function closeSetupWizard() {
+      const modal = $("setup-wizard-modal");
+      if (!modal) return;
+      modal.classList.add("hidden");
+      stopWizPolling();
+    }
+    async function checkFirstRunSetup() {
+      try {
+        const res = await api("/api/setup/status");
+        const st = res?.setup || res || {};
+        if (st && st.completed === false) {
+          openSetupWizard();
+        }
+      } catch (_) {}
+    }
+
+    $("btn-wiz-close")?.addEventListener("click", closeSetupWizard);
+    $("btn-wiz-later")?.addEventListener("click", closeSetupWizard);
+    $("btn-wiz-finish")?.addEventListener("click", safe(async () => {
+      await api("/api/setup/complete", { method: "POST", body: { completed: true } });
+      closeSetupWizard();
+      toast("Penyiapan selesai! Anda bisa membuka wizard ini lagi kapan saja dari tab Dokumentasi.");
+    }));
+    $("btn-wiz-ego-download")?.addEventListener("click", safe(async () => {
+      const r = await api("/api/ego/open-download", { method: "POST", body: {} });
+      toast(r.message || "Halaman unduh Ego Lite dibuka di browser.");
+    }));
+    $("btn-wiz-ego-open")?.addEventListener("click", safe(async () => {
+      await api("/api/ego/focus", { method: "POST", body: { space: "xiaovox", bring_to_front: true } });
+      toast("Ego Lite dibuka / difokuskan.");
+      refreshSetupWizard(false);
+    }));
+    $("btn-wiz-ego-recheck")?.addEventListener("click", safe(async () => {
+      await refreshSetupWizard(true);
+      toast("Status Ego Lite & layanan diperbarui.");
+    }));
+    $("btn-wiz-sync-now")?.addEventListener("click", safe(async () => {
+      await api("/api/ego/sync-accounts", { method: "POST", body: { mode: "import_all" } });
+      toast("Impor akun browser ke Ego Lite dimulai di latar belakang.");
+      startWizPolling();
+      setTimeout(() => refreshSetupWizard(false), 600);
+    }));
+    $("btn-wiz-go-recordings")?.addEventListener("click", () => {
+      closeSetupWizard();
+      switchView("recordings");
+    });
+    $("btn-wiz-go-docs-cf")?.addEventListener("click", () => {
+      closeSetupWizard();
+      switchView("docs");
+      setTimeout(() => {
+        const el = $("docs-cloudflare-relay");
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 150);
+    });
+    $("btn-wiz-install-stt")?.addEventListener("click", safe(async () => {
+      const r = await api("/api/recordings/install-local-stt", { method: "POST", body: { model: "small" } });
+      toast(r.message || "Pemasangan STT Lokal (small) dimulai.");
+      startWizPolling();
+      setTimeout(() => refreshSetupWizard(false), 600);
     }));
     document.querySelectorAll("[data-copy-cmd]").forEach((btn) => {
       btn.addEventListener("click", safe(() => copyText(btn.dataset.copyCmd || "", "Perintah XiaoZhi disalin.")));
@@ -2431,7 +2622,10 @@
     };
     setTimeout(dismissBoot, 2200);
     loadDashboard()
-      .then(() => setTimeout(dismissBoot, 380))
+      .then(() => {
+        setTimeout(dismissBoot, 380);
+        setTimeout(() => checkFirstRunSetup(), 550);
+      })
       .catch((e) => {
         dismissBoot();
         toast(e.message, true);

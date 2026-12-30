@@ -8,7 +8,7 @@ set "NO_LAUNCH=0"
 if /I "%~1"=="--no-launch" set "NO_LAUNCH=1"
 
 if not exist ".venv\Scripts\python.exe" (
-    echo [1/6] Membuat virtual environment .venv...
+    echo [1/7] Membuat virtual environment .venv...
     where py >nul 2>nul
     if errorlevel 1 (
         python -m venv .venv
@@ -21,10 +21,10 @@ if not exist ".venv\Scripts\python.exe" (
         exit /b 1
     )
 ) else (
-    echo [1/6] Virtual environment .venv sudah ada.
+    echo [1/7] Virtual environment .venv sudah ada.
 )
 
-echo [2/6] Menginstal dependensi inti ^& Desktop Studio...
+echo [2/7] Menginstal dependensi inti ^& Desktop Studio...
 ".venv\Scripts\python.exe" -m pip install --upgrade pip >nul 2>nul
 ".venv\Scripts\pip.exe" install -r requirements.txt
 if errorlevel 1 (
@@ -42,13 +42,13 @@ if exist "requirements-desktop.txt" (
 where node >nul 2>nul
 if not errorlevel 1 (
     if exist "src\desktop_app\wa_bridge\package.json" (
-        echo [3/6] Menyiapkan bridge WhatsApp lokal ^(Node.js^)...
+        echo [3/7] Menyiapkan bridge WhatsApp lokal ^(Node.js^)...
         pushd "src\desktop_app\wa_bridge"
         call npm install --no-audit --no-fund --omit=dev
         popd
     )
 ) else (
-    echo [3/6] Node.js tidak ditemukan — bridge WhatsApp dilewati.
+    echo [3/7] Node.js tidak ditemukan — bridge WhatsApp dilewati.
     echo       Tips: pasang Node.js LTS agar WhatsApp Output aktif: winget install OpenJS.NodeJS.LTS
 )
 
@@ -56,25 +56,25 @@ where officecli >nul 2>nul
 if errorlevel 1 (
     where winget >nul 2>nul
     if not errorlevel 1 (
-        echo [4/6] Memasang OfficeCLI untuk format Word/Excel/PowerPoint rapi...
+        echo [4/7] Memasang OfficeCLI untuk format Word/Excel/PowerPoint rapi...
         winget install --id iOfficeAI.OfficeCLI -e --accept-package-agreements --accept-source-agreements >nul 2>nul
     )
 ) else (
-    echo [4/6] OfficeCLI sudah terpasang.
+    echo [4/7] OfficeCLI sudah terpasang.
 )
 
 if not exist "config.json" (
     if exist "config.example.json" (
-        echo [5/6] Membuat config.json dari config.example.json...
+        echo [5/7] Membuat config.json dari config.example.json...
         copy /Y "config.example.json" "config.json" >nul
     )
 ) else (
-    echo [5/6] config.json sudah ada, dilewati.
+    echo [5/7] config.json sudah ada, dilewati.
 )
 
 set "BIN_DIR=%LOCALAPPDATA%\XiaoDesk\bin"
 if not exist "%BIN_DIR%" mkdir "%BIN_DIR%"
-echo [6/6] Memasang perintah global 'xiaodesk' ^& shortcut Desktop...
+echo [6/7] Memasang perintah global 'xiaodesk' ^& shortcut Desktop...
 (
     echo @echo off
     echo setlocal
@@ -88,13 +88,22 @@ echo [6/6] Memasang perintah global 'xiaodesk' ^& shortcut Desktop...
 powershell -NoProfile -Command "$d='%BIN_DIR%'; $p=[Environment]::GetEnvironmentVariable('Path','User'); if (-not $p) { $p='' }; $parts=@($p -split ';' | Where-Object { $_ -ne '' -and ($_.TrimEnd('\') -ine $d.TrimEnd('\')) }); $parts += $d; [Environment]::SetEnvironmentVariable('Path', ($parts -join ';'), 'User')"
 if exist "install_desktop_shortcut.bat" call "install_desktop_shortcut.bat"
 
-where ego-browser >nul 2>nul
-if errorlevel 1 (
-    if not exist "%ProgramFiles%\Citro Labs\ego lite\Application\ego.exe" (
-        echo.
-        echo [INFO] Browser Ego Lite belum terdeteksi. Unduh gratis untuk kontrol browser penuh:
-        echo        https://lite.ego.app/download
+echo [7/7] Memeriksa Browser Ego Lite ^& kesiapan impor profil browser...
+set "EGO_FOUND=0"
+where ego-browser >nul 2>nul && set "EGO_FOUND=1"
+if exist "%LOCALAPPDATA%\Citro Labs\ego lite\Application\ego.exe" set "EGO_FOUND=1"
+if exist "%ProgramFiles%\Citro Labs\ego lite\Application\ego.exe" set "EGO_FOUND=1"
+if exist "%ProgramFiles(x86)%\Citro Labs\ego lite\Application\ego.exe" set "EGO_FOUND=1"
+
+if "%EGO_FOUND%"=="1" (
+    echo       [OK] Browser Ego Lite terdeteksi. Impor akun Chrome/Edge siap dijalankan dari Wizard XiaoDesk.
+) else (
+    echo       [INFO] Browser Ego Lite belum terpasang.
+    echo       Membuka halaman unduhan resmi Ego Lite ^(https://lite.ego.app/download^)...
+    if "%NO_LAUNCH%"=="0" (
+        start "" "https://lite.ego.app/download" >nul 2>nul
     )
+    echo       Setelah Ego Lite selesai dipasang, klik 'Impor Akun Browser' pada Wizard Penyiapan Pertama di XiaoDesk.
 )
 
 echo.

@@ -770,6 +770,32 @@ def _make_handler(state: DesktopAppState):
                     self._send_json(200, {"status": "success", "sync": state.get_ego_sync_status()}, req_id, t0)
                     return
 
+                if path == "/api/setup/status":
+                    ego_cli = bool(find_ego_binary())
+                    ego_gui = bool(find_ego_gui_binary())
+                    rec_cfg = state.recording.get_config(include_token=False)
+                    self._send_json(
+                        200,
+                        {
+                            "status": "success",
+                            "setup": {
+                                "completed": str(state.db.get_setting("onboarding_completed", "0")) == "1",
+                                "ego_installed": ego_cli or ego_gui,
+                                "ego_cli_found": ego_cli,
+                                "ego_gui_found": ego_gui,
+                                "ego_download_url": EGO_DOWNLOAD_URL,
+                                "ego_sync": state.get_ego_sync_status(),
+                                "relay_status": rec_cfg.get("relay_status") or "disconnected",
+                                "relay_configured": bool(rec_cfg.get("relay_configured")),
+                                "relay_url": rec_cfg.get("relay_url") or "",
+                                "local_stt": rec_cfg.get("local_stt") or {},
+                            },
+                        },
+                        req_id,
+                        t0,
+                    )
+                    return
+
                 if path == "/api/update/check":
                     force = (qs.get("force") or ["0"])[0] == "1"
                     rep = check_for_update(get_project_root(), fetch=True, force=force)
@@ -1203,6 +1229,19 @@ def _make_handler(state: DesktopAppState):
                     import_missing = str(body.get("mode") or "refresh").lower() == "import_all"
                     sync_st = state.start_ego_account_sync(import_missing=import_missing)
                     self._send_json(202, {"status": "success", "sync": sync_st}, req_id, t0)
+                    return
+
+                if path == "/api/ego/open-download":
+                    import webbrowser
+
+                    webbrowser.open(EGO_DOWNLOAD_URL)
+                    self._send_json(200, {"status": "success", "url": EGO_DOWNLOAD_URL, "message": "Halaman unduhan Ego Lite dibuka di browser."}, req_id, t0)
+                    return
+
+                if path == "/api/setup/complete":
+                    done = bool(body.get("completed", True))
+                    state.db.set_setting("onboarding_completed", "1" if done else "0")
+                    self._send_json(200, {"status": "success", "completed": done}, req_id, t0)
                     return
 
                 if path == "/api/accounts/import-profiles":
