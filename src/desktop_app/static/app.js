@@ -256,6 +256,9 @@
     } else if (view === "whatsapp") {
       view = "settings";
       subTab = subTab || "whatsapp";
+    } else if (view === "chatlog") {
+      view = "memory";
+      subTab = "chatlog";
     }
     state.view = view;
     document.querySelectorAll("#sidebar-nav .nav-item").forEach((btn) => {
@@ -272,6 +275,11 @@
     clearInterval(state.waCountdownTimer);
     if (view === "settings") {
       switchSettingsTab(subTab || state.settingsTab || "mcp");
+      return;
+    }
+    if (view === "memory" && subTab === "chatlog") {
+      const tabBtn = document.querySelector('[data-mem-tab="chatlog"]');
+      if (tabBtn) tabBtn.click();
       return;
     }
     loadViewData(view);
@@ -1876,6 +1884,26 @@
     $("set-llm-url").value = s.llm_base_url || "";
     $("set-llm-model").value = s.llm_model || "";
     $("set-llm-set").textContent = s.llm_api_key_set ? `(tersimpan: ${s.llm_api_key_preview})` : "(opsional)";
+    if ($("set-auto-ai-mode")) {
+      $("set-auto-ai-mode").value = s.automation_ai_mode || "auto";
+    }
+    const ex = s.automation_executor || {};
+    const agyBadge = $("set-agy-badge");
+    const agyHint = $("set-agy-path-hint");
+    if (agyBadge) {
+      if (ex.agy_installed) {
+        agyBadge.textContent = "Antigravity CLI Siap";
+        agyBadge.className = "status-pill ok";
+      } else {
+        agyBadge.textContent = "Antigravity CLI Belum Ada";
+        agyBadge.className = "status-pill";
+      }
+    }
+    if (agyHint) {
+      agyHint.textContent = ex.agy_installed
+        ? `Terdeteksi di: ${ex.agy_path} · Eksekutor aktif saat ini: ${ex.active || "off"}`
+        : `agy.exe belum terdeteksi di PATH. Anda tetap bisa memakai OpenAI-Compatible API di bawah (eksekutor aktif: ${ex.active || "off"}).`;
+    }
     const enabled = new Set(s.enabled_namespaces || []);
     $("set-ns-grid").innerHTML = (s.all_namespaces || []).map((ns) =>
       `<label><input type="checkbox" data-ns="${esc(ns)}" ${enabled.has(ns) ? "checked" : ""} /> <code>${esc(ns)}</code></label>`
@@ -2458,7 +2486,7 @@
     $("btn-wa-test").onclick = safe(async () => { const r = await api("/api/wa/send", { method: "POST", body: { caption: "Tes output dari XiaoDesk Desktop!" } }); toast(r.status === "success" ? `Terkirim (${r.wa_id})` : r.message, r.status !== "success"); loadWhatsApp(); });
     $("btn-wa-disconnect").onclick = safe(async () => { if (!confirm("Putuskan & hapus sesi WhatsApp?")) return; await api("/api/wa/disconnect", { method: "POST", body: {} }); $("wa-qr-box").textContent = "Terputus."; $("wa-pair-code-box").classList.add("hidden"); toast("Sesi WA dihapus."); loadWhatsApp(); });
 
-    // Memory
+    // Memory & Unified Activity Log
     document.querySelectorAll("[data-mem-tab]").forEach((t) => {
       t.onclick = () => {
         document.querySelectorAll("[data-mem-tab]").forEach((x) => {
@@ -2466,9 +2494,58 @@
           x.classList.toggle("active", on);
           x.setAttribute("aria-selected", String(on));
         });
-        ["logs", "notes", "habits"].forEach((k) => $(`mem-pane-${k}`).classList.toggle("hidden", t.dataset.memTab !== k));
+        ["logs", "chatlog", "notes", "habits"].forEach((k) => {
+          const pane = $(`mem-pane-${k}`);
+          if (pane) pane.classList.toggle("hidden", t.dataset.memTab !== k);
+        });
+        if (t.dataset.memTab === "chatlog") loadChatLogs(true).catch(() => {});
       };
     });
+    function applyLogDateFilter() {
+      const wrap = $("mem-logs-wrap");
+      if (!wrap) return;
+      const period = state.logPeriod || "all";
+      const customDate = ($("log-date-filter")?.value || "").trim();
+      const now = new Date();
+      const pad2 = (n) => String(n).padStart(2, "0");
+      const fmtDay = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+      const todayStr = fmtDay(now);
+      const yest = new Date(now);
+      yest.setDate(now.getDate() - 1);
+      const yestStr = fmtDay(yest);
+      const cutoff7 = new Date(now);
+      cutoff7.setDate(now.getDate() - 7);
+      const cutoff7Str = fmtDay(cutoff7);
+      wrap.querySelectorAll("tbody tr").forEach((tr) => {
+        const txt = tr.textContent || "";
+        const m = txt.match(/\b(\d{4}-\d{2}-\d{2})\b/);
+        const day = m ? m[1] : "";
+        let show = true;
+        if (customDate) show = day === customDate;
+        else if (period === "today") show = day === todayStr;
+        else if (period === "yesterday") show = day === yestStr;
+        else if (period === "7d") show = !day || day >= cutoff7Str;
+        tr.style.display = show ? "" : "none";
+      });
+    }
+    document.querySelectorAll("[data-log-period]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.logPeriod = btn.dataset.logPeriod || "all";
+        if ($("log-date-filter")) $("log-date-filter").value = "";
+        document.querySelectorAll("[data-log-period]").forEach((b) => b.classList.toggle("active", b === btn));
+        applyLogDateFilter();
+      });
+    });
+    $("log-date-filter")?.addEventListener("change", () => {
+      if ($("log-date-filter").value) {
+        state.logPeriod = "custom";
+        document.querySelectorAll("[data-log-period]").forEach((b) => b.classList.remove("active"));
+      } else {
+        state.logPeriod = "all";
+      }
+      applyLogDateFilter();
+    });
+    new MutationObserver(() => applyLogDateFilter()).observe($("mem-logs-wrap"), { childList: true, subtree: true });
     $("log-only-failed").onchange = () => { state.logPaused = false; $("btn-log-pause").textContent = "Jeda Log"; loadMemoryLogs(); };
     $("btn-log-pause").onclick = () => {
       state.logPaused = !state.logPaused;
@@ -2581,6 +2658,7 @@
         folder_whitelist,
         llm_base_url: $("set-llm-url").value.trim(),
         llm_model: $("set-llm-model").value.trim(),
+        automation_ai_mode: $("set-auto-ai-mode") ? $("set-auto-ai-mode").value : "auto",
         autostart_enabled: $("set-autostart").checked,
         minimize_to_tray: $("set-tray").checked,
       };

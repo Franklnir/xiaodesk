@@ -1538,3 +1538,40 @@ input.input, select.input { min-height: 38px; }
   .settings-nav { position: static; flex-direction: row; flex-wrap: wrap; }
   .settings-nav-item { width: auto; }
 }
+
+/* =====================================================================
+ * OpenBot-Inspired Expressive Scale & Non-Generic Polish (All Views)
+ * ===================================================================== */
+html, body { font-size: 14.5px; line-height: 1.58; }
+.sidebar { width: 248px; padding: 18px 14px 16px; }
+.brand-name { font-size: 16px; }
+.brand-sub { font-size: 12px; }
+.nav-item { min-height: 42px; padding: 10px 13px; font-size: 14px; border-radius: 9px; gap: 11px; }
+.nav-item svg { width: 18px; height: 18px; }
+.nav-item.active { box-shadow: 0 2px 8px rgba(109, 40, 217, 0.08); }
+
+.topbar { min-height: 62px; padding: 12px 26px; }
+.topbar h1 { font-size: 18.5px; font-weight: 700; }
+.subtitle { font-size: 13.5px; }
+.content { padding: 20px 26px 32px; }
+
+.card {
+  padding: 22px 24px;
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(20, 18, 31, 0.03);
+}
+.card h2 { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
+.card h3 { font-size: 15.5px; font-weight: 600; }
+.card p.muted, .card .muted { font-size: 13px !important; line-height: 1.5; }
+.tab-btn { min-height: 38px; padding: 8px 15px; font-size: 13.5px; border-radius: 8px; }
+.chip { min-height: 34px; padding: 6px 13px; font-size: 13px; }
+.status-pill, .pill { padding: 5px 11px; font-size: 12.5px; font-weight: 600; }
+.kpi-card { padding: 18px 20px; border-radius: 14px; }
+.kpi-value { font-size: 24px; }
+.kpi-label { font-size: 12.5px; }
+.strip-cell { padding: 14px 18px; }
+.strip-value { font-size: 16px; }
+.strip-sub { font-size: 12.5px; }
+.settings-nav { padding: 12px; border-radius: 14px; }
+.settings-nav-item { min-height: 44px; padding: 10px 14px; font-size: 14px; border-radius: 9px; }
+.settings-nav-item svg { width: 18px; height: 18px; }

@@ -141,9 +141,15 @@ def register_automation_tools(
 
     async def _run(args: dict[str, Any]) -> str:
         import asyncio
+        from src.desktop_app.automation_ai_executor import (
+            resolve_automation_executor,
+            start_delegated_automation,
+        )
         from src.desktop_app.security import new_id
 
         target = str(args.get("target") or "").strip()
+        mode = str(args.get("mode") or "auto").strip().lower()
+        user_note = str(args.get("user_note") or "").strip()
         max_steps = int(args.get("max_steps") or 0)
         defer_wa = bool(args.get("defer_wa") or False)
         if not target:
@@ -160,14 +166,52 @@ def register_automation_tools(
                         "available": avail,
                     }
                 )
+            full_wf = db.get_workflow(wf["wf_id"]) or wf
+            recent_runs = db.list_runs(wf_id=wf["wf_id"], limit=5)
+            unfinished = next((r for r in recent_runs if r.get("status") in ("paused", "error", "cancelled", "running")), None)
+
+            # Bedakan tegas 'resume' (pakai run_id terakhir tanpa buat riwayat baru) vs 'new' (buat run_id baru)
+            eff_mode = mode if mode in ("resume", "new") else ("resume" if unfinished and mode == "resume" else "new")
+            if mode == "resume" and unfinished:
+                eff_mode = "resume"
+            elif mode == "new":
+                eff_mode = "new"
+
+            # Jika Eksekutor AI khusus Automation aktif (Antigravity CLI atau OpenAI-compatible API),
+            # serahkan tugas secara async agar Xiaozhi cukup berperan seperti pengirim prompt & tidak timeout.
+            exec_cfg = resolve_automation_executor(db)
+            if exec_cfg["active"] != "off":
+                if eff_mode == "resume" and unfinished:
+                    use_run_id = str(unfinished["run_id"])
+                else:
+                    use_run_id = new_id("run")
+                delegated = start_delegated_automation(
+                    db,
+                    full_wf,
+                    use_run_id,
+                    mode=eff_mode,
+                    user_note=user_note,
+                )
+                delegated["automation_index"] = idx
+                delegated["reused_existing_run"] = bool(eff_mode == "resume" and unfinished)
+                return _dump(delegated)
+
             req_id = new_id("req")
-            res = await asyncio.to_thread(
-                runner.run_workflow_sync,
-                wf["wf_id"],
-                req_id=req_id,
-                max_steps=max_steps,
-                defer_wa=defer_wa,
-            )
+            if eff_mode == "resume" and unfinished:
+                res = await asyncio.to_thread(
+                    runner.retry_run_sync,
+                    unfinished["run_id"],
+                    req_id=req_id,
+                    max_steps=max_steps,
+                )
+            else:
+                res = await asyncio.to_thread(
+                    runner.run_workflow_sync,
+                    wf["wf_id"],
+                    req_id=req_id,
+                    max_steps=max_steps,
+                    defer_wa=defer_wa,
+                )
             return _dump(
                 {
                     "status": res.get("status", "error"),
@@ -198,15 +242,18 @@ def register_automation_tools(
                 db.close()
 
     async def _status(args: dict[str, Any]) -> str:
+        from src.desktop_app.automation_ai_executor import get_delegated_status
+
         run_id = str(args.get("run_id") or "").strip()
         target = str(args.get("target") or "").strip()
         db, _runner, _wa, owns = _acquire()
         try:
             if run_id:
+                deleg = get_delegated_status(run_id)
                 run = db.get_run(run_id)
-                if not run:
+                if not run and not deleg:
                     return _dump({"status": "error", "message": f"Riwayat run '{run_id}' tidak ditemukan."})
-                return _dump({"status": "success", "run": _format_run_summary(run)})
+                return _dump({"status": "success", "run": _format_run_summary(run) if run else None, "delegated_ai": deleg})
             if target:
                 wf, idx = db.resolve_workflow_target(target)
                 if not wf:
@@ -214,11 +261,13 @@ def register_automation_tools(
                 runs = db.list_runs(wf_id=wf["wf_id"], limit=1)
                 if not runs:
                     return _dump({"status": "success", "automation_index": idx, "automation_name": wf["name"], "run": None, "message": "Belum pernah dijalankan."})
-                return _dump({"status": "success", "automation_index": idx, "automation_name": wf["name"], "run": _format_run_summary(runs[0])})
+                deleg = get_delegated_status(str(runs[0].get("run_id") or ""))
+                return _dump({"status": "success", "automation_index": idx, "automation_name": wf["name"], "run": _format_run_summary(runs[0]), "delegated_ai": deleg})
             runs = db.list_runs(limit=1)
             if not runs:
                 return _dump({"status": "success", "run": None, "message": "Belum ada riwayat eksekusi automation."})
-            return _dump({"status": "success", "run": _format_run_summary(runs[0])})
+            deleg = get_delegated_status(str(runs[0].get("run_id") or ""))
+            return _dump({"status": "success", "run": _format_run_summary(runs[0]), "delegated_ai": deleg})
         finally:
             if owns:
                 db.close()
@@ -556,9 +605,11 @@ def register_automation_tools(
     add_tool(
         McpTool(
             name="automation.run",
-            description="Jalankan automation berdasarkan nomor/nama ('target'). Orkestrator 4-fase: hasil bisa berhenti dengan phase 'needs_ai_plan' (PAHAMI DULU → panggil automation.plan_node), 'needs_ai_action' (kerjakan checklist via ego.* lalu automation.confirm_node verified=true dengan extracted_data nyata — engine otomatis lanjut ke node berikutnya), 'waiting_wa_report' (kirim laporan rapi lewat automation.send_wa), atau 'needs_user_login' (pakai ego.session_check/google_login). JANGAN menganggap node selesai tanpa verifikasi.",
+            description="Jalankan automation berdasarkan nomor/nama ('target'). Jika Eksekutor AI Automation (Antigravity CLI / OpenAI API) aktif di Pengaturan, tugas langsung diserahkan async di latar belakang agar Xiaozhi tidak timeout. Gunakan mode='resume' untuk melanjutkan/memperbaiki run_id terakhir TANPA membuat riwayat baru, atau mode='new' untuk memulai tugas baru dari awal.",
             properties=PropertyList([
                 Property("target", PropertyType.STRING),
+                Property("mode", PropertyType.STRING, default_value="auto"),
+                Property("user_note", PropertyType.STRING, default_value=""),
                 Property("max_steps", PropertyType.INTEGER, default_value=0),
                 Property("defer_wa", PropertyType.BOOLEAN, default_value=False),
             ]),

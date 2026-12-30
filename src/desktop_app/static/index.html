@@ -48,11 +48,7 @@
         <div class="nav-group">Aktivitas</div>
         <button class="nav-item" data-view="memory">
           <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h14"/></svg>
-          <span>Memori &amp; Log</span>
-        </button>
-        <button class="nav-item" data-view="chatlog">
-          <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg>
-          <span>Log Percakapan</span>
+          <span>Aktivitas &amp; Log</span>
         </button>
         <button class="nav-item" data-view="storage">
           <svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7"/></svg>
@@ -407,18 +403,52 @@
           </div>
 
           <div class="card">
-            <div class="tab-bar" id="mem-tabs" role="tablist" aria-label="Panel Memori dan Log">
+            <div class="tab-bar" id="mem-tabs" role="tablist" aria-label="Panel Aktivitas dan Log">
               <button class="tab-btn active" role="tab" aria-selected="true" data-mem-tab="logs">Log Real-Time</button>
+              <button class="tab-btn" role="tab" aria-selected="false" data-mem-tab="chatlog">Percakapan AI &amp; MCP</button>
               <button class="tab-btn" role="tab" aria-selected="false" data-mem-tab="notes">Catatan &amp; Sesi</button>
               <button class="tab-btn" role="tab" aria-selected="false" data-mem-tab="habits">Kebiasaan &amp; Pelajaran</button>
             </div>
             <div id="mem-pane-logs">
-              <div class="row-gap" style="margin-bottom:10px;">
-                <label class="muted" style="font-size:12px;"><input type="checkbox" id="log-only-failed" /> Hanya yang gagal</label>
-                <button class="btn btn-xs btn-soft" id="btn-log-pause" type="button">Jeda Log</button>
-                <button class="btn btn-xs btn-soft" id="btn-copy-logs" style="margin-left:auto;">Salin Log</button>
+              <div class="row-gap" style="margin-bottom:12px;flex-wrap:wrap;align-items:center;">
+                <div class="chip-group" id="log-period-chips">
+                  <button class="chip active" type="button" data-log-period="all">Semua Waktu</button>
+                  <button class="chip" type="button" data-log-period="today">Hari Ini</button>
+                  <button class="chip" type="button" data-log-period="yesterday">Kemarin</button>
+                  <button class="chip" type="button" data-log-period="7d">7 Hari</button>
+                </div>
+                <input type="date" id="log-date-filter" class="input input-sm" style="width:auto;" title="Filter log berdasarkan tanggal spesifik" />
+                <label class="muted" style="font-size:13px;display:flex;align-items:center;gap:6px;"><input type="checkbox" id="log-only-failed" /> Hanya gagal</label>
+                <button class="btn btn-sm btn-soft" id="btn-log-pause" type="button">Jeda Log</button>
+                <button class="btn btn-sm btn-soft" id="btn-copy-logs" style="margin-left:auto;">Salin Log</button>
               </div>
               <div id="mem-logs-wrap" class="table-wrap"></div>
+            </div>
+            <div id="mem-pane-chatlog" class="hidden">
+              <div class="card-head" style="margin-bottom:10px;">
+                <div>
+                  <h3>Log Percakapan AI &amp; Proses Balik Layar</h3>
+                  <p class="muted" style="font-size:13px;margin-top:3px;">Pertukaran MCP (Xiaozhi &harr; XiaoDesk), eksekusi Eksekutor AI Automation, konfirmasi node, retry, &amp; riwayat WhatsApp.</p>
+                </div>
+                <div class="row-gap">
+                  <button class="btn btn-sm btn-soft" id="btn-chatlog-pause" type="button">Jeda Log</button>
+                  <button class="btn btn-sm btn-primary" id="btn-chatlog-copy" type="button">Salin Semua Log</button>
+                  <button class="btn btn-sm btn-danger" id="btn-chatlog-clear" type="button">Bersihkan</button>
+                </div>
+              </div>
+              <div class="filter-row" style="margin-top:8px;">
+                <input id="chatlog-search-input" class="input" placeholder="Cari tool, node, pesan, req_..., run_..." />
+                <div class="chip-group" id="chatlog-cat-chips">
+                  <button class="chip active" data-cl-cat="all">Semua</button>
+                  <button class="chip" data-cl-cat="mcp">MCP / AI</button>
+                  <button class="chip" data-cl-cat="automation">Automation</button>
+                  <button class="chip" data-cl-cat="ego">Ego / Browser</button>
+                  <button class="chip" data-cl-cat="wa">WhatsApp</button>
+                  <button class="chip" data-cl-cat="error">Error / Peringatan</button>
+                </div>
+                <span class="muted" id="chatlog-count" style="font-size:12.5px;margin-left:auto;font-variant-numeric:tabular-nums;"></span>
+              </div>
+              <div id="chatlog-list" class="chatlog-list"></div>
             </div>
             <div id="mem-pane-notes" class="hidden">
               <div id="mem-notes-wrap" class="mini-list"></div>
@@ -431,35 +461,7 @@
           </div>
         </section>
 
-        <!-- 6b. LOG PERCAKAPAN (AI <-> XiaoDesk & Proses di Balik Layar) -->
-        <section class="view" id="view-chatlog">
-          <div class="card">
-            <div class="card-head">
-              <div>
-                <h2>Log Percakapan &amp; Proses Balik Layar</h2>
-                <p class="muted" style="font-size:12px;">Menampilkan pertukaran MCP (XiaoZhi ↔ XiaoDesk), eksekusi tool lengkap, konfirmasi node, percobaan retry, &amp; riwayat WhatsApp (token disamarkan). <em>Catatan: transkrip chatting suara bebas tetap berada di server xiaozhi.me karena protokol MCP hanya mengirim panggilan tool.</em></p>
-              </div>
-              <div class="row-gap">
-                <button class="btn btn-xs btn-soft" id="btn-chatlog-pause" type="button">Jeda Log</button>
-                <button class="btn btn-xs btn-primary" id="btn-chatlog-copy" type="button">Salin Semua Log</button>
-                <button class="btn btn-xs btn-danger" id="btn-chatlog-clear" type="button">Bersihkan</button>
-              </div>
-            </div>
-            <div class="filter-row" style="margin-top:8px;">
-              <input id="chatlog-search-input" class="input" placeholder="Cari tool, node, pesan, req_..., run_..." />
-              <div class="chip-group" id="chatlog-cat-chips">
-                <button class="chip active" data-cl-cat="all">Semua</button>
-                <button class="chip" data-cl-cat="mcp">MCP / AI</button>
-                <button class="chip" data-cl-cat="automation">Automation</button>
-                <button class="chip" data-cl-cat="ego">Ego / Browser</button>
-                <button class="chip" data-cl-cat="wa">WhatsApp</button>
-                <button class="chip" data-cl-cat="error">Error / Peringatan</button>
-              </div>
-              <span class="muted" id="chatlog-count" style="font-size:11.5px;margin-left:auto;font-variant-numeric:tabular-nums;"></span>
-            </div>
-            <div id="chatlog-list" class="chatlog-list"></div>
-          </div>
-        </section>
+        <!-- (Log Percakapan kini disatukan ke Aktivitas & Log di atas agar tidak duplikat) -->
 
         <!-- 7. PENYIMPANAN & PERFORMA -->
         <section class="view" id="view-storage">
@@ -612,8 +614,26 @@
               <!-- PANE 2: AI & API KEY -->
               <div class="settings-pane" id="set-pane-ai">
                 <div class="card">
-                  <h2>AI Provider &amp; API Key (OpenAI-Compatible)</h2>
-                  <p class="muted" style="font-size:13px;margin-top:4px;">Dipakai untuk ringkasan rekaman, node <strong>Prompt</strong>, dan <strong>Slash Skill</strong>. Pilih preset cepat atau isi manual.</p>
+                  <div class="card-head">
+                    <div>
+                      <h2>Otak Eksekutor Automation (Khusus Automation)</h2>
+                      <p class="muted" style="font-size:13px;margin-top:4px;">Xiaozhi cukup mengirim perintah seperti user—eksekusi multi-node dijalankan di latar belakang oleh <strong>Antigravity CLI (<code>agy -p</code>)</strong> atau <strong>API OpenAI-Compatible</strong> agar Xiaozhi tidak timeout atau gagal berulang.</p>
+                    </div>
+                    <span class="status-pill" id="set-agy-badge">Memeriksa agy...</span>
+                  </div>
+                  <label class="field-lbl">Mode Eksekutor Automation</label>
+                  <select class="input" id="set-auto-ai-mode">
+                    <option value="auto">Otomatis (Antigravity CLI &rarr; fallback OpenAI-Compatible API)</option>
+                    <option value="antigravity_cli">Antigravity CLI Resmi (agy -p • Tanpa API Key)</option>
+                    <option value="openai_api">OpenAI-Compatible API (BYOK di bawah)</option>
+                    <option value="off">Nonaktif (Jalankan langsung lewat AI Xiaozhi)</option>
+                  </select>
+                  <p class="muted" id="set-agy-path-hint" style="font-size:12.5px;margin-top:8px;">Mendeteksi jalur Antigravity CLI di perangkat ini...</p>
+                </div>
+
+                <div class="card">
+                  <h2>API Key OpenAI-Compatible (Khusus Automation &amp; Ringkasan)</h2>
+                  <p class="muted" style="font-size:13px;margin-top:4px;">Pilih preset gratis/lokal atau masukkan endpoint OpenAI-compatible Anda.</p>
                   <div class="ai-preset-row">
                     <button class="ai-preset-btn" type="button" data-ai-preset="ollama">Ollama Lokal (Gratis)</button>
                     <button class="ai-preset-btn" type="button" data-ai-preset="gemini">Gemini API (Free Tier)</button>
@@ -631,13 +651,8 @@
                     <button class="btn btn-sm btn-soft" type="button" data-toggle-secret="set-llm-key">Lihat</button>
                   </div>
                   <div style="margin-top:16px;display:flex;justify-content:flex-end;">
-                    <button class="btn btn-primary" id="btn-set-save-ai" type="button">Simpan Pengaturan AI</button>
+                    <button class="btn btn-primary" id="btn-set-save-ai" type="button">Simpan Pengaturan AI Automation</button>
                   </div>
-                </div>
-
-                <div class="card">
-                  <h2>Catatan Koneksi Google Antigravity (Resmi &amp; Aman)</h2>
-                  <p class="muted" style="font-size:13px;margin-top:4px;">Untuk menggunakan akun Google Antigravity tanpa API key secara resmi dan aman dari pembatasan akun, gunakan <strong>Antigravity CLI (<code>agy -p</code>)</strong> atau hubungkan XiaoDesk sebagai <strong>MCP Server</strong> dari tab <em>MCP &amp; Xiaozhi</em>.</p>
                 </div>
               </div>
 

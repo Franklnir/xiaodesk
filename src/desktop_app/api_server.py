@@ -890,8 +890,11 @@ def _make_handler(state: DesktopAppState):
                     return
 
                 if path == "/api/settings":
+                    from src.desktop_app.automation_ai_executor import resolve_automation_executor
+
                     mcp_ok, mcp_preview = state.get_mcp_endpoint_masked()
                     api_key = str(state.db.get_setting("llm_api_key", "") or "")
+                    auto_exec = resolve_automation_executor(state.db)
                     self._send_json(200, {
                         "status": "success",
                         "mcp_configured": mcp_ok,
@@ -902,6 +905,8 @@ def _make_handler(state: DesktopAppState):
                         "llm_model": str(state.db.get_setting("llm_model", "gpt-4o-mini") or ""),
                         "llm_api_key_set": bool(api_key),
                         "llm_api_key_preview": mask_secret_preview(api_key),
+                        "automation_ai_mode": auto_exec["mode"],
+                        "automation_executor": auto_exec,
                         "folder_whitelist": state.db.get_setting("folder_whitelist", [], is_json=True) or [],
                         "autostart_enabled": get_windows_autostart(),
                         "minimize_to_tray": bool(state.db.get_setting("minimize_to_tray", "1") == "1"),
@@ -1397,6 +1402,11 @@ def _make_handler(state: DesktopAppState):
                         state.db.set_setting("llm_base_url", str(body["llm_base_url"]).strip())
                     if "llm_model" in body:
                         state.db.set_setting("llm_model", str(body["llm_model"]).strip())
+                    if "automation_ai_mode" in body:
+                        mode_val = str(body["automation_ai_mode"] or "auto").strip().lower()
+                        if mode_val not in ("auto", "antigravity_cli", "openai_api", "off"):
+                            mode_val = "auto"
+                        state.db.set_setting("automation_ai_mode", mode_val)
                     if isinstance(body.get("folder_whitelist"), list):
                         cleaned = [str(p).strip() for p in body["folder_whitelist"] if str(p).strip()]
                         state.db.set_setting("folder_whitelist", cleaned)
