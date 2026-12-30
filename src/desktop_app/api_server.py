@@ -917,6 +917,7 @@ def _make_handler(state: DesktopAppState):
                         "llm_api_key_set": bool(api_key),
                         "llm_api_key_preview": mask_secret_preview(api_key),
                         "automation_ai_mode": auto_exec["mode"],
+                        "automation_custom_cli": auto_exec.get("custom_cli", ""),
                         "automation_executor": auto_exec,
                         "folder_whitelist": state.db.get_setting("folder_whitelist", [], is_json=True) or [],
                         "autostart_enabled": get_windows_autostart(),
@@ -1414,10 +1415,14 @@ def _make_handler(state: DesktopAppState):
                     if "llm_model" in body:
                         state.db.set_setting("llm_model", str(body["llm_model"]).strip())
                     if "automation_ai_mode" in body:
+                        from src.desktop_app.automation_ai_executor import VALID_EXECUTOR_MODES
+
                         mode_val = str(body["automation_ai_mode"] or "auto").strip().lower()
-                        if mode_val not in ("auto", "antigravity_cli", "opencode_cli", "openai_api", "off"):
+                        if mode_val not in VALID_EXECUTOR_MODES:
                             mode_val = "auto"
                         state.db.set_setting("automation_ai_mode", mode_val)
+                    if "automation_custom_cli" in body:
+                        state.db.set_setting("automation_custom_cli", str(body["automation_custom_cli"] or "").strip())
                     if isinstance(body.get("folder_whitelist"), list):
                         cleaned = [str(p).strip() for p in body["folder_whitelist"] if str(p).strip()]
                         state.db.set_setting("folder_whitelist", cleaned)

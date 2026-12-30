@@ -151,6 +151,7 @@ def register_automation_tools(
         target = str(args.get("target") or "").strip()
         mode = str(args.get("mode") or "auto").strip().lower()
         user_note = str(args.get("user_note") or "").strip()
+        preferred_executor = str(args.get("executor") or "").strip()
         max_steps = int(args.get("max_steps") or 0)
         defer_wa = bool(args.get("defer_wa") or False)
         if not target:
@@ -182,7 +183,7 @@ def register_automation_tools(
 
             # Jika Eksekutor AI khusus Automation aktif (Antigravity CLI, OpenCode CLI, atau OpenAI-compatible API),
             # serahkan tugas secara async agar Xiaozhi cukup berperan seperti pengirim prompt & tidak timeout.
-            exec_cfg = resolve_automation_executor(db)
+            exec_cfg = resolve_automation_executor(db, preferred_executor=preferred_executor)
             if exec_cfg["active"] != "off":
                 reused_id = ""
                 if eff_mode == "resume":
@@ -199,6 +200,7 @@ def register_automation_tools(
                     use_run_id,
                     mode=eff_mode,
                     user_note=user_note,
+                    preferred_executor=preferred_executor,
                 )
                 delegated["automation_index"] = idx
                 delegated["reused_existing_run"] = bool(reused_id)
@@ -257,7 +259,7 @@ def register_automation_tools(
         db, _runner, _wa, owns = _acquire()
         try:
             if run_id:
-                deleg = get_delegated_status(run_id)
+                deleg = get_delegated_status(run_id, db=db)
                 run = db.get_run(run_id)
                 if not run and not deleg:
                     return _dump({"status": "error", "message": f"Riwayat run '{run_id}' tidak ditemukan."})
@@ -269,12 +271,12 @@ def register_automation_tools(
                 runs = db.list_runs(wf_id=wf["wf_id"], limit=1)
                 if not runs:
                     return _dump({"status": "success", "automation_index": idx, "automation_name": wf["name"], "run": None, "message": "Belum pernah dijalankan."})
-                deleg = get_delegated_status(str(runs[0].get("run_id") or ""))
+                deleg = get_delegated_status(str(runs[0].get("run_id") or ""), db=db)
                 return _dump({"status": "success", "automation_index": idx, "automation_name": wf["name"], "run": _format_run_summary(runs[0]), "delegated_ai": deleg})
             runs = db.list_runs(limit=1)
             if not runs:
                 return _dump({"status": "success", "run": None, "message": "Belum ada riwayat eksekusi automation."})
-            deleg = get_delegated_status(str(runs[0].get("run_id") or ""))
+            deleg = get_delegated_status(str(runs[0].get("run_id") or ""), db=db)
             return _dump({"status": "success", "run": _format_run_summary(runs[0]), "delegated_ai": deleg})
         finally:
             if owns:
@@ -621,18 +623,82 @@ def register_automation_tools(
         except Exception as exc:
             return _dump({"status": "error", "message": str(exc)})
 
+    async def _workers(args: dict[str, Any]) -> str:
+        from src.desktop_app.automation_ai_executor import list_delegated_jobs, resolve_automation_executor
+
+        db, _runner, _wa, owns = _acquire()
+        try:
+            cfg = resolve_automation_executor(db)
+            jobs = list_delegated_jobs(limit=15)
+            running_count = sum(1 for j in jobs if j.get("status") == "running")
+            return _dump({
+                "status": "success",
+                "mode": cfg["mode"],
+                "active_executor": cfg["active"],
+                "available_executors": cfg["available_executors"],
+                "running_jobs_count": running_count,
+                "jobs": jobs,
+            })
+        finally:
+            if owns:
+                db.close()
+
+    async def _delegate_ai(args: dict[str, Any]) -> str:
+        from src.desktop_app.automation_ai_executor import start_delegated_custom_task
+        from src.desktop_app.security import new_id
+
+        task = str(args.get("task") or "").strip()
+        executor = str(args.get("executor") or "").strip()
+        explicit = bool(args.get("user_explicitly_requested", False))
+        if not explicit:
+            return _dump({
+                "status": "blocked",
+                "message": "Delegasi AI eksternal di luar Automation HANYA diizinkan jika pengguna secara EKSPLISIT memintanya. Kerjakan tugas ini sendiri secara mandiri atau konfirmasi ke pengguna terlebih dahulu.",
+            })
+        if not task:
+            return _dump({"status": "error", "message": "Isi 'task' dengan tugas yang diminta pengguna."})
+        db, _runner, _wa, owns = _acquire()
+        try:
+            run_id = new_id("run")
+            res = start_delegated_custom_task(db, run_id, task, preferred_executor=executor)
+            return _dump(res)
+        finally:
+            if owns:
+                db.close()
+
     add_tool(
         McpTool(
             name="automation.run",
-            description="Jalankan automation berdasarkan nomor/nama ('target'). Jika Eksekutor AI Automation (Antigravity CLI / OpenCode CLI / OpenAI API) aktif di Pengaturan, tugas langsung diserahkan async di latar belakang agar Xiaozhi tidak timeout. Gunakan mode='resume' untuk melanjutkan/memperbaiki run_id terakhir TANPA membuat riwayat baru, atau mode='new' untuk memulai tugas baru dari awal.",
+            description="Jalankan automation berdasarkan nomor/nama ('target'). Mendukung eksekusi paralel beberapa automation sekaligus lewat AI Worker (Antigravity, Hermes Agent, OpenCode, Codex, Claude/Gemini CLI, Custom CLI, atau OpenAI API). Gunakan mode='resume' untuk melanjutkan/revisi run_id yang sama, mode='new' untuk tugas baru, dan 'executor' opsional HANYA setelah pengguna mengonfirmasi pindah eksekutor.",
             properties=PropertyList([
                 Property("target", PropertyType.STRING),
                 Property("mode", PropertyType.STRING, default_value="auto"),
                 Property("user_note", PropertyType.STRING, default_value=""),
+                Property("executor", PropertyType.STRING, default_value=""),
                 Property("max_steps", PropertyType.INTEGER, default_value=0),
                 Property("defer_wa", PropertyType.BOOLEAN, default_value=False),
             ]),
             callback=_run,
+        )
+    )
+    add_tool(
+        McpTool(
+            name="automation.workers",
+            description="Lihat daftar semua AI Worker CLI/API yang tersedia di PC ini (Antigravity, Hermes Agent, OpenCode, Codex, dll.) beserta seluruh tugas automation/AI yang sedang berjalan paralel sekaligus.",
+            properties=PropertyList([]),
+            callback=_workers,
+        )
+    )
+    add_tool(
+        McpTool(
+            name="automation.delegate_ai",
+            description="Kirim tugas di LUAR Automation ke AI Worker eksternal (Hermes, Antigravity, OpenCode, Codex, dll.). PENTING: JANGAN panggil tool ini sendiri! HANYA boleh dipanggil jika pengguna secara EKSPLISIT meminta menyuruh AI agent eksternal (wajib user_explicitly_requested=true). Jika pengguna tidak meminta, kerjakan sendiri secara mandiri.",
+            properties=PropertyList([
+                Property("task", PropertyType.STRING),
+                Property("executor", PropertyType.STRING, default_value=""),
+                Property("user_explicitly_requested", PropertyType.BOOLEAN, default_value=False),
+            ]),
+            callback=_delegate_ai,
         )
     )
     add_tool(

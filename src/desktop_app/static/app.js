@@ -1887,29 +1887,25 @@
     if ($("set-auto-ai-mode")) {
       $("set-auto-ai-mode").value = s.automation_ai_mode || "auto";
     }
+    if ($("set-auto-custom-cli")) {
+      $("set-auto-custom-cli").value = s.automation_custom_cli || "";
+    }
     const ex = s.automation_executor || {};
+    const avail = Array.isArray(ex.available_executors) ? ex.available_executors : [];
     const agyBadge = $("set-agy-badge");
     const agyHint = $("set-agy-path-hint");
     if (agyBadge) {
-      if (ex.agy_installed && ex.opencode_installed) {
-        agyBadge.textContent = "agy & OpenCode Siap";
-        agyBadge.className = "status-pill ok";
-      } else if (ex.agy_installed) {
-        agyBadge.textContent = "Antigravity CLI Siap";
-        agyBadge.className = "status-pill ok";
-      } else if (ex.opencode_installed) {
-        agyBadge.textContent = "OpenCode CLI Siap";
+      if (avail.length > 0) {
+        agyBadge.textContent = `${avail.length} Eksekutor Siap`;
         agyBadge.className = "status-pill ok";
       } else {
-        agyBadge.textContent = "CLI Belum Terdeteksi";
+        agyBadge.textContent = "Belum Ada CLI Siap";
         agyBadge.className = "status-pill";
       }
     }
     if (agyHint) {
-      const parts = [];
-      parts.push(ex.agy_installed ? `Antigravity: ${ex.agy_path}` : "Antigravity: belum terdeteksi");
-      parts.push(ex.opencode_installed ? `OpenCode: ${ex.opencode_path}` : "OpenCode: belum terdeteksi");
-      agyHint.textContent = `${parts.join(" · ")} · Eksekutor aktif: ${ex.active || "off"}`;
+      const names = avail.map((a) => a.label).join(", ") || "belum ada yang terdeteksi";
+      agyHint.textContent = `Tersedia di PC: ${names} · Eksekutor aktif: ${ex.active || "off"}`;
     }
     const enabled = new Set(s.enabled_namespaces || []);
     $("set-ns-grid").innerHTML = (s.all_namespaces || []).map((ns) =>
@@ -2666,6 +2662,7 @@
         llm_base_url: $("set-llm-url").value.trim(),
         llm_model: $("set-llm-model").value.trim(),
         automation_ai_mode: $("set-auto-ai-mode") ? $("set-auto-ai-mode").value : "auto",
+        automation_custom_cli: $("set-auto-custom-cli") ? $("set-auto-custom-cli").value.trim() : "",
         autostart_enabled: $("set-autostart").checked,
         minimize_to_tray: $("set-tray").checked,
       };

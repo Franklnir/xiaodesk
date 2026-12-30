@@ -616,20 +616,27 @@
                 <div class="card">
                   <div class="card-head">
                     <div>
-                      <h2>Otak Eksekutor Automation (Khusus Automation)</h2>
-                      <p class="muted" style="font-size:13px;margin-top:4px;">Xiaozhi cukup mengirim perintah seperti user—eksekusi multi-node dijalankan di latar belakang oleh <strong>Antigravity CLI (<code>agy -p</code>)</strong>, <strong>OpenCode CLI (<code>opencode run</code>)</strong>, atau <strong>API OpenAI-Compatible</strong> agar Xiaozhi tidak timeout atau gagal berulang.</p>
+                      <h2>Otak Eksekutor Automation (Multi-CLI &amp; API)</h2>
+                      <p class="muted" style="font-size:13px;margin-top:4px;">Xiaozhi cukup mengirim perintah seperti user—eksekusi multi-node dijalankan paralel di latar belakang oleh <strong>Antigravity</strong>, <strong>Hermes Agent</strong>, <strong>OpenCode</strong>, <strong>Codex</strong>, <strong>Claude/Gemini CLI</strong>, <strong>Custom CLI</strong>, atau <strong>OpenAI API</strong> dengan jembatan CLI nol-setup.</p>
                     </div>
                     <span class="status-pill" id="set-agy-badge">Memeriksa CLI...</span>
                   </div>
                   <label class="field-lbl">Mode Eksekutor Automation</label>
                   <select class="input" id="set-auto-ai-mode">
-                    <option value="auto">Otomatis (Antigravity CLI &rarr; OpenCode CLI &rarr; OpenAI-Compatible API)</option>
-                    <option value="antigravity_cli">Antigravity CLI Resmi (agy -p • Tanpa API Key)</option>
+                    <option value="auto">Otomatis (Pilih CLI AI yang tersedia di PC)</option>
+                    <option value="antigravity_cli">Antigravity CLI (agy -p • Tanpa API Key)</option>
+                    <option value="hermes_cli">Hermes Agent (hermes chat -Q -q)</option>
                     <option value="opencode_cli">OpenCode CLI (opencode run • Custom Provider)</option>
+                    <option value="codex_cli">Codex CLI (codex exec)</option>
+                    <option value="claude_cli">Claude Code CLI (claude -p)</option>
+                    <option value="gemini_cli">Gemini CLI (gemini -p)</option>
+                    <option value="custom_cli">Custom CLI (Template perintah di bawah)</option>
                     <option value="openai_api">OpenAI-Compatible API (BYOK di bawah)</option>
                     <option value="off">Nonaktif (Jalankan langsung lewat AI Xiaozhi)</option>
                   </select>
-                  <p class="muted" id="set-agy-path-hint" style="font-size:12.5px;margin-top:8px;">Mendeteksi jalur Antigravity CLI &amp; OpenCode CLI di perangkat ini...</p>
+                  <label class="field-lbl" style="margin-top:10px;">Perintah Custom CLI (opsional, pakai <code>{prompt}</code>)</label>
+                  <input class="input" id="set-auto-custom-cli" placeholder="Contoh: my-agent -p {prompt}" />
+                  <p class="muted" id="set-agy-path-hint" style="font-size:12.5px;margin-top:8px;">Mendeteksi CLI AI yang terpasang di perangkat ini...</p>
                 </div>
 
                 <div class="card">
