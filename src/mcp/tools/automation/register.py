@@ -142,6 +142,7 @@ def register_automation_tools(
     async def _run(args: dict[str, Any]) -> str:
         import asyncio
         from src.desktop_app.automation_ai_executor import (
+            get_latest_delegated_run_id,
             resolve_automation_executor,
             start_delegated_automation,
         )
@@ -168,23 +169,30 @@ def register_automation_tools(
                 )
             full_wf = db.get_workflow(wf["wf_id"]) or wf
             recent_runs = db.list_runs(wf_id=wf["wf_id"], limit=5)
-            unfinished = next((r for r in recent_runs if r.get("status") in ("paused", "error", "cancelled", "running")), None)
+            unfinished = next((r for r in recent_runs if r.get("status") in ("paused", "error", "cancelled", "running", "stopped")), None)
+            latest_deleg_id = get_latest_delegated_run_id(wf["wf_id"])
 
             # Bedakan tegas 'resume' (pakai run_id terakhir tanpa buat riwayat baru) vs 'new' (buat run_id baru)
-            eff_mode = mode if mode in ("resume", "new") else ("resume" if unfinished and mode == "resume" else "new")
-            if mode == "resume" and unfinished:
+            if mode == "resume":
                 eff_mode = "resume"
             elif mode == "new":
                 eff_mode = "new"
+            else:
+                eff_mode = "new"
 
-            # Jika Eksekutor AI khusus Automation aktif (Antigravity CLI atau OpenAI-compatible API),
+            # Jika Eksekutor AI khusus Automation aktif (Antigravity CLI, OpenCode CLI, atau OpenAI-compatible API),
             # serahkan tugas secara async agar Xiaozhi cukup berperan seperti pengirim prompt & tidak timeout.
             exec_cfg = resolve_automation_executor(db)
             if exec_cfg["active"] != "off":
-                if eff_mode == "resume" and unfinished:
-                    use_run_id = str(unfinished["run_id"])
-                else:
-                    use_run_id = new_id("run")
+                reused_id = ""
+                if eff_mode == "resume":
+                    if unfinished:
+                        reused_id = str(unfinished["run_id"])
+                    elif latest_deleg_id:
+                        reused_id = latest_deleg_id
+                    elif recent_runs:
+                        reused_id = str(recent_runs[0]["run_id"])
+                use_run_id = reused_id or new_id("run")
                 delegated = start_delegated_automation(
                     db,
                     full_wf,
@@ -193,7 +201,7 @@ def register_automation_tools(
                     user_note=user_note,
                 )
                 delegated["automation_index"] = idx
-                delegated["reused_existing_run"] = bool(eff_mode == "resume" and unfinished)
+                delegated["reused_existing_run"] = bool(reused_id)
                 return _dump(delegated)
 
             req_id = new_id("req")

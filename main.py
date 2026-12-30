@@ -73,6 +73,7 @@ _KNOWN_COMMANDS = (
     "doctor",
     "list-tools",
     "stdio",
+    "tool",
 )
 
 
@@ -508,7 +509,63 @@ def build_arg_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="With 'app': buka XiaoDesk Desktop Studio di tab browser lokal (tanpa jendela PyWebView)",
     )
+    parser.add_argument(
+        "--json",
+        default="{}",
+        help="With 'tool': JSON arguments for the XiaoDesk tool call (e.g. '{\"run_id\":\"...\"}')",
+    )
     return parser
+
+
+def run_tool_command(config: dict[str, Any], tool_name: str, json_args: str = "{}") -> int:
+    """Zero-setup CLI bridge: invoke any live XiaoDesk tool via the running local Worker."""
+    import urllib.error
+    import urllib.request
+    from src.desktop_app.worker import resolve_worker_data_dir
+
+    name = (tool_name or "list").strip()
+    state_file = resolve_worker_data_dir(config) / "worker_state.json"
+    if not state_file.is_file():
+        print(json.dumps({"status": "error", "message": "XiaoDesk Worker belum berjalan. Buka XiaoDesk Desktop terlebih dahulu."}, ensure_ascii=False))
+        return 1
+    try:
+        st = json.loads(state_file.read_text(encoding="utf-8"))
+        port = int(st.get("port") or 0)
+        token = str(st.get("token") or "")
+    except Exception as exc:
+        print(json.dumps({"status": "error", "message": f"Gagal membaca worker_state.json: {exc}"}, ensure_ascii=False))
+        return 1
+    if not port or not token:
+        print(json.dumps({"status": "error", "message": "Data worker tidak valid."}, ensure_ascii=False))
+        return 1
+
+    base = f"http://127.0.0.1:{port}"
+    headers = {"X-XiaoDesk-Token": token, "Content-Type": "application/json"}
+    try:
+        if name.lower() in ("list", "ls", "tools"):
+            req = urllib.request.Request(f"{base}/api/tools/list", headers=headers, method="GET")
+        else:
+            raw_json = (json_args or "{}").strip()
+            try:
+                args_dict = json.loads(raw_json) if raw_json else {}
+            except Exception as exc:
+                print(json.dumps({"status": "error", "message": f"Argumen --json tidak valid: {exc}"}, ensure_ascii=False))
+                return 2
+            if not isinstance(args_dict, dict):
+                print(json.dumps({"status": "error", "message": "Argumen --json harus berupa objek JSON {}."}, ensure_ascii=False))
+                return 2
+            payload = json.dumps({"name": name, "arguments": args_dict}).encode("utf-8")
+            req = urllib.request.Request(f"{base}/api/tools/call", data=payload, headers=headers, method="POST")
+        with urllib.request.urlopen(req, timeout=120) as resp:
+            print(resp.read().decode("utf-8", errors="replace"))
+        return 0
+    except urllib.error.HTTPError as he:
+        err_body = he.read().decode("utf-8", errors="replace")
+        print(err_body or json.dumps({"status": "error", "http_status": he.code}, ensure_ascii=False))
+        return 1
+    except Exception as exc:
+        print(json.dumps({"status": "error", "message": f"Gagal menghubungi XiaoDesk Worker: {exc}"}, ensure_ascii=False))
+        return 1
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -541,6 +598,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if cmd == "worker":
         return run_worker_command(args.config, config, args.target or "start")
+
+    if cmd == "tool":
+        return run_tool_command(config, args.target or "list", args.json)
 
     if cmd == "app":
         from src.desktop_app.app_shell import launch_desktop_app

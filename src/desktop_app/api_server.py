@@ -889,6 +889,17 @@ def _make_handler(state: DesktopAppState):
                     }, req_id, t0)
                     return
 
+                if path == "/api/tools/list":
+                    tools_out = [
+                        {
+                            "name": t.name,
+                            "description": (t.description or "")[:180],
+                        }
+                        for t in state.server.tools
+                    ]
+                    self._send_json(200, {"status": "success", "count": len(tools_out), "tools": tools_out}, req_id, t0)
+                    return
+
                 if path == "/api/settings":
                     from src.desktop_app.automation_ai_executor import resolve_automation_executor
 
@@ -1450,6 +1461,24 @@ def _make_handler(state: DesktopAppState):
                         return
                     self._send_json(200, {"status": "success", "message": "Worker sedang berhenti dengan bersih."}, req_id, t0)
                     threading.Timer(0.15, state._shutdown_event.set).start()
+                    return
+
+                if path == "/api/tools/call":
+                    import asyncio
+
+                    tool_name = str(body.get("name") or body.get("tool") or "").strip()
+                    arguments = body.get("arguments")
+                    if not isinstance(arguments, dict):
+                        arguments = {}
+                    if not tool_name:
+                        self._send_json(400, {"status": "error", "message": "Field 'name' wajib diisi."}, req_id, t0)
+                        return
+                    try:
+                        res = asyncio.run(state.server._execute_internal_tool(tool_name, arguments))
+                    except ValueError as ve:
+                        self._send_json(404, {"status": "error", "tool": tool_name, "message": str(ve)}, req_id, t0)
+                        return
+                    self._send_json(200, {"status": "success", "tool": tool_name, "result": res}, req_id, t0)
                     return
 
                 if path == "/api/open-folder":

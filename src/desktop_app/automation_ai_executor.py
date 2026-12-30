@@ -144,11 +144,20 @@ def build_automation_context_prompt(
         if st.get("error"):
             lines.append(f"   Error sebelumnya: {st['error']}")
     lines.append(
+        "\nJembatan CLI Bawaan XiaoDesk (NOL SETUP — langsung bisa dipakai dari terminal tanpa setup MCP):\n"
+        f'  python "{Path(__file__).resolve().parents[2] / "main.py"}" tool <nama_tool> --json \'<json_args>\'\n'
+        "Contoh tool penting:\n"
+        "  - list                     : lihat semua tool XiaoDesk yang tersedia\n"
+        "  - automation.status        : cek posisi & status node terbaru\n"
+        "  - automation.plan_node     : kirim rencana pemahaman node (run_id, nd_id, goal, checklist, done_when)\n"
+        "  - ego.open / ego.snapshot / ego.act / ego.batch : kendalikan browser Ego Lite (sudah login akun user)\n"
+        "  - automation.confirm_node  : hijaukan node di UI XiaoDesk setelah selesai (run_id, nd_id, verified=true, extracted_data)\n"
+        "  - automation.send_wa       : kirim laporan akhir ke WhatsApp user bila diminta node\n"
         "\nAturan Eksekusi:\n"
         "- Pahami setiap node beserta pengaturan & aturannya secara menyeluruh.\n"
         "- Jika mode='resume', lewati node yang sudah COMPLETED dan langsung selesaikan/revisi mulai dari node yang belum selesai atau error.\n"
         "- Jika mode='new', kerjakan berurutan dari Node 1 sampai node terakhir.\n"
-        "- Gunakan MCP tools XiaoDesk bila tersedia (ego.*, automation.*, files.*).\n"
+        "- Gunakan Jembatan CLI di atas (atau MCP XiaoDesk jika aktif) untuk menggerakkan Ego Lite, menghijaukan node, dan mengirim WhatsApp.\n"
         "- Kembalikan ringkasan hasil akhir yang jelas, ringkas, dan terverifikasi dalam Bahasa Indonesia."
     )
     return "\n".join(lines)
@@ -342,6 +351,19 @@ def start_delegated_automation(
             "'cek status', meminta 'hentikan' (automation.stop), atau meminta 'revisi/lanjutkan' nanti. JANGAN polling terus-menerus."
         ),
     }
+
+
+def get_latest_delegated_run_id(wf_id: str) -> str:
+    """Return the most recent delegated run_id for a workflow so mode='resume' reuses the same run_id."""
+    target_wf = str(wf_id or "").strip()
+    if not target_wf:
+        return ""
+    with _JOBS_LOCK:
+        matches = [j for j in _JOBS.values() if str(j.get("wf_id") or "") == target_wf]
+        if not matches:
+            return ""
+        matches.sort(key=lambda x: float(x.get("started_at") or 0.0), reverse=True)
+        return str(matches[0].get("run_id") or "")
 
 
 def stop_delegated_automation(run_id: str = "", *, quiet: bool = False) -> dict[str, Any]:
