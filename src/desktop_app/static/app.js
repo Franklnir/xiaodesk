@@ -1891,18 +1891,25 @@
     const agyBadge = $("set-agy-badge");
     const agyHint = $("set-agy-path-hint");
     if (agyBadge) {
-      if (ex.agy_installed) {
+      if (ex.agy_installed && ex.opencode_installed) {
+        agyBadge.textContent = "agy & OpenCode Siap";
+        agyBadge.className = "status-pill ok";
+      } else if (ex.agy_installed) {
         agyBadge.textContent = "Antigravity CLI Siap";
         agyBadge.className = "status-pill ok";
+      } else if (ex.opencode_installed) {
+        agyBadge.textContent = "OpenCode CLI Siap";
+        agyBadge.className = "status-pill ok";
       } else {
-        agyBadge.textContent = "Antigravity CLI Belum Ada";
+        agyBadge.textContent = "CLI Belum Terdeteksi";
         agyBadge.className = "status-pill";
       }
     }
     if (agyHint) {
-      agyHint.textContent = ex.agy_installed
-        ? `Terdeteksi di: ${ex.agy_path} · Eksekutor aktif saat ini: ${ex.active || "off"}`
-        : `agy.exe belum terdeteksi di PATH. Anda tetap bisa memakai OpenAI-Compatible API di bawah (eksekutor aktif: ${ex.active || "off"}).`;
+      const parts = [];
+      parts.push(ex.agy_installed ? `Antigravity: ${ex.agy_path}` : "Antigravity: belum terdeteksi");
+      parts.push(ex.opencode_installed ? `OpenCode: ${ex.opencode_path}` : "OpenCode: belum terdeteksi");
+      agyHint.textContent = `${parts.join(" · ")} · Eksekutor aktif: ${ex.active || "off"}`;
     }
     const enabled = new Set(s.enabled_namespaces || []);
     $("set-ns-grid").innerHTML = (s.all_namespaces || []).map((ns) =>

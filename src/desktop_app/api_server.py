@@ -1404,7 +1404,7 @@ def _make_handler(state: DesktopAppState):
                         state.db.set_setting("llm_model", str(body["llm_model"]).strip())
                     if "automation_ai_mode" in body:
                         mode_val = str(body["automation_ai_mode"] or "auto").strip().lower()
-                        if mode_val not in ("auto", "antigravity_cli", "openai_api", "off"):
+                        if mode_val not in ("auto", "antigravity_cli", "opencode_cli", "openai_api", "off"):
                             mode_val = "auto"
                         state.db.set_setting("automation_ai_mode", mode_val)
                     if isinstance(body.get("folder_whitelist"), list):

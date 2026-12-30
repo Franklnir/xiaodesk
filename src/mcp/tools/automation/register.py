@@ -602,10 +602,21 @@ def register_automation_tools(
             if owns:
                 db.close()
 
+    async def _stop(args: dict[str, Any]) -> str:
+        import asyncio
+        from src.desktop_app.automation_ai_executor import stop_delegated_automation
+
+        run_id = str(args.get("run_id") or "").strip()
+        try:
+            res = await asyncio.to_thread(stop_delegated_automation, run_id)
+            return _dump(res)
+        except Exception as exc:
+            return _dump({"status": "error", "message": str(exc)})
+
     add_tool(
         McpTool(
             name="automation.run",
-            description="Jalankan automation berdasarkan nomor/nama ('target'). Jika Eksekutor AI Automation (Antigravity CLI / OpenAI API) aktif di Pengaturan, tugas langsung diserahkan async di latar belakang agar Xiaozhi tidak timeout. Gunakan mode='resume' untuk melanjutkan/memperbaiki run_id terakhir TANPA membuat riwayat baru, atau mode='new' untuk memulai tugas baru dari awal.",
+            description="Jalankan automation berdasarkan nomor/nama ('target'). Jika Eksekutor AI Automation (Antigravity CLI / OpenCode CLI / OpenAI API) aktif di Pengaturan, tugas langsung diserahkan async di latar belakang agar Xiaozhi tidak timeout. Gunakan mode='resume' untuk melanjutkan/memperbaiki run_id terakhir TANPA membuat riwayat baru, atau mode='new' untuk memulai tugas baru dari awal.",
             properties=PropertyList([
                 Property("target", PropertyType.STRING),
                 Property("mode", PropertyType.STRING, default_value="auto"),
@@ -614,6 +625,16 @@ def register_automation_tools(
                 Property("defer_wa", PropertyType.BOOLEAN, default_value=False),
             ]),
             callback=_run,
+        )
+    )
+    add_tool(
+        McpTool(
+            name="automation.stop",
+            description="Hentikan AI Worker Automation (Antigravity CLI / OpenCode CLI / OpenAI API) yang sedang berjalan di latar belakang. Setelah dihentikan, pengguna bisa memanggil automation.run(target=..., mode='resume', user_note='...') untuk melanjutkan atau merevisi run_id yang sama, atau mode='new' untuk mulai dari awal.",
+            properties=PropertyList([
+                Property("run_id", PropertyType.STRING, default_value=""),
+            ]),
+            callback=_stop,
         )
     )
     add_tool(
